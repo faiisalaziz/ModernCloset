@@ -15,8 +15,8 @@
   --accent-deep: color-mix(in srgb, var(--accent) 70%, #000);
   --accent-light: color-mix(in srgb, var(--accent) 55%, #fff);
   --on-accent: #fff;
-  --serif: 'Bodoni Moda', Georgia, serif;
-  --sans: Inter, system-ui, sans-serif;
+  --serif: var(--font-bodoni), 'Bodoni Moda', Georgia, serif;
+  --sans: var(--font-inter), Inter, system-ui, sans-serif;
   --gutter: clamp(20px, 4vw, 56px);
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   transition: --accent 1s ease;

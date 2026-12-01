@@ -1,7 +1,7 @@
-import { Intro, Nav, Hero, Marquee } from './components/Header.jsx';
-import { Rack, Collection, Manifesto, Features, Newsletter, Footer } from './components/Sections.jsx';
+import { Intro, Nav, Hero, Marquee } from '@/components/Header';
+import { Rack, Collection, Manifesto, Features, Newsletter, Footer } from '@/components/Sections';
 
-export default function App() {
+export default function HomePage() {
   return (
     <>
       <Intro />

@@ -84,17 +84,21 @@ enum StockMovementReason {
 // ───────────────────────── Customers ─────────────────────────
 
 model User {
-  id            String    @id @default(cuid())
-  name          String?
-  email         String    @unique
-  emailVerified DateTime?
-  passwordHash  String?
-  phone         String?
-  role          Role      @default(CUSTOMER)
-  isBlocked     Boolean   @default(false)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id             String    @id @default(cuid())
+  name           String?
+  email          String    @unique
+  emailVerified  DateTime?
+  passwordHash   String?
+  phone          String?
+  role           Role      @default(CUSTOMER)
+  isBlocked      Boolean   @default(false)
+  // Bumped on password change/reset; sessions carrying an older value are rejected.
+  sessionVersion Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
+  authTokens        AuthToken[]
+  oauthAccounts     OAuthAccount[]
   addresses         Address[]
   cart              Cart?
   orders            Order[]
@@ -108,6 +112,55 @@ model User {
 
   @@index([role])
   @@index([createdAt])
+}
+
+enum AuthTokenType {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+}
+
+// Email verification and password reset tokens. Only a SHA-256 hash is stored;
+// the raw token exists only in the emailed link.
+model AuthToken {
+  id        String        @id @default(cuid())
+  userId    String
+  type      AuthTokenType
+  tokenHash String        @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@index([expiresAt])
+}
+
+// Links a social login (Google) to a user.
+model OAuthAccount {
+  id                String   @id @default(cuid())
+  userId            String
+  provider          String // "google"
+  providerAccountId String // Google's stable user ID ("sub")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+// Fixed-window rate limit counters. Key examples: "login:ip:1.2.3.4", "login:email:a@b.com".
+model RateLimit {
+  key         String   @id
+  count       Int      @default(0)
+  windowStart DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([windowStart])
 }
 
 model Address {

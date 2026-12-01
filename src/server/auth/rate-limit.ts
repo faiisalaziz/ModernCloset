@@ -1,0 +1,62 @@
+import { db } from '@/lib/db';
+
+export type Limit = { key: string; max: number; windowMs: number };
+
+const MIN = 60 * 1000;
+const HOUR = 60 * MIN;
+
+// Attempts allowed per window. Each action is limited by IP and by email.
+export const LIMITS = {
+  loginIp: (ip: string): Limit => ({ key: `login:ip:${ip}`, max: 20, windowMs: 15 * MIN }),
+  loginEmail: (email: string): Limit => ({ key: `login:email:${email}`, max: 5, windowMs: 15 * MIN }),
+  signupIp: (ip: string): Limit => ({ key: `signup:ip:${ip}`, max: 5, windowMs: HOUR }),
+  signupEmail: (email: string): Limit => ({ key: `signup:email:${email}`, max: 3, windowMs: HOUR }),
+  forgotIp: (ip: string): Limit => ({ key: `forgot:ip:${ip}`, max: 10, windowMs: HOUR }),
+  forgotEmail: (email: string): Limit => ({ key: `forgot:email:${email}`, max: 3, windowMs: HOUR }),
+  verifyResend: (userId: string): Limit => ({ key: `verify:user:${userId}`, max: 3, windowMs: HOUR }),
+};
+
+export class RateLimitError extends Error {
+  constructor(public retryAfterSeconds: number) {
+    super('Too many attempts. Please try again later.');
+    this.name = 'RateLimitError';
+  }
+}
+
+/**
+ * Counts one attempt against a fixed window, atomically in Postgres
+ * (works across server instances, no Redis needed).
+ */
+async function hit(limit: Limit) {
+  const seconds = Math.ceil(limit.windowMs / 1000);
+  const rows = await db.$queryRaw<{ count: number; windowStart: Date }[]>`
+    INSERT INTO "RateLimit" ("key", "count", "windowStart", "createdAt", "updatedAt")
+    VALUES (${limit.key}, 1, now(), now(), now())
+    ON CONFLICT ("key") DO UPDATE SET
+      "count" = CASE WHEN "RateLimit"."windowStart" <= now() - make_interval(secs => ${seconds})
+                     THEN 1 ELSE "RateLimit"."count" + 1 END,
+      "windowStart" = CASE WHEN "RateLimit"."windowStart" <= now() - make_interval(secs => ${seconds})
+                     THEN now() ELSE "RateLimit"."windowStart" END,
+      "updatedAt" = now()
+    RETURNING "count", "windowStart"`;
+  const row = rows[0]!;
+  const retryAfter = Math.max(1, Math.ceil((row.windowStart.getTime() + limit.windowMs - Date.now()) / 1000));
+  return { allowed: row.count <= limit.max, retryAfter };
+}
+
+/** Counts an attempt against every limit; throws RateLimitError if any is exceeded. */
+export async function enforceLimits(...limits: Limit[]) {
+  const results = await Promise.all(limits.map(hit));
+  const blocked = results.filter((r) => !r.allowed);
+  if (blocked.length) throw new RateLimitError(Math.max(...blocked.map((r) => r.retryAfter)));
+}
+
+export async function resetLimit(limit: Limit) {
+  await db.rateLimit.deleteMany({ where: { key: limit.key } });
+}
+
+/** Client IP. On Vercel and most hosts the platform sets x-forwarded-for; the first entry is the client. */
+export function clientIp(headers: Headers): string {
+  const forwarded = headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  return forwarded || headers.get('x-real-ip')?.trim() || 'unknown';
+}

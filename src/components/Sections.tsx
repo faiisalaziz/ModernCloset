@@ -1,5 +1,8 @@
-import { useState } from 'react';
-import { Puffer } from './Puffer.jsx';
+/* eslint-disable @next/next/no-img-element -- photos keep the landing page's plain <img> styling */
+import Link from 'next/link';
+import type { CSSProperties, ReactNode } from 'react';
+import type { StaticImageData } from 'next/image';
+import { Puffer } from './Puffer';
 // Real clothing photography (Unsplash licence), bundled so the site works offline.
 import rackBomber from '../assets/photos/rack-bomber.jpg';
 import rackShirt from '../assets/photos/rack-shirt.jpg';
@@ -10,7 +13,9 @@ import tileTees from '../assets/photos/tile-tees.jpg';
 import tileTrousers from '../assets/photos/tile-trousers.jpg';
 import tileEssentials from '../assets/photos/tile-essentials.jpg';
 
-function SectionHead({ title, children }) {
+export { Newsletter } from './Newsletter';
+
+function SectionHead({ title, children }: { title: [string, string]; children: ReactNode }) {
   const [first, second] = title;
   return (
     <div className="section-head">
@@ -24,7 +29,7 @@ function SectionHead({ title, children }) {
   );
 }
 
-const rackItems = [
+const rackItems: { src: StaticImageData; label: string; alt: string }[] = [
   { src: rackBomber, label: 'Bomber jacket', alt: 'Rust bomber jacket on a hanger' },
   { src: rackShirt, label: 'Shirt', alt: 'White shirt on a wooden hanger' },
   { src: rackJeans, label: 'Jeans', alt: 'Light blue jeans on a wooden hanger' },
@@ -34,7 +39,15 @@ const rackItems = [
 
 function Hook() {
   return (
-    <svg className="rack__hook" viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+    <svg
+      className="rack__hook"
+      viewBox="0 0 34 34"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
       <path d="M17 34 V20 Q17 14 22 12 Q27 10 27 6 Q27 2 22 2 Q18 2 17 5" />
     </svg>
   );
@@ -51,9 +64,9 @@ export function Rack() {
         <div className="rack__items">
           {rackItems.map((item, k) => (
             <div className="rack__item" key={item.label}>
-              <div className="rack__hang" style={{ '--k': k }}>
+              <div className="rack__hang" style={{ '--k': k } as CSSProperties}>
                 <Hook />
-                <img className="rack__photo" src={item.src} alt={item.alt} loading="lazy" />
+                <img className="rack__photo" src={item.src.src} alt={item.alt} loading="lazy" />
               </div>
               <div className="rack__label">
                 {item.label}
@@ -68,7 +81,12 @@ export function Rack() {
 }
 
 // Outerwear shows the hero puffer in the live site colour.
-const collection = [
+type Tile = { n: string; title: string; tone: string } & (
+  | { puffer: true }
+  | { puffer?: false; src: StaticImageData; alt: string }
+);
+
+const collection: Tile[] = [
   { n: '01', title: 'Tees & tops', src: tileTees, alt: 'Black tees on hangers', tone: 'sand' },
   { n: '02', title: 'Outerwear', puffer: true, tone: 'accent' },
   { n: '03', title: 'Trousers', src: tileTrousers, alt: 'A row of jeans on a rail', tone: 'ink' },
@@ -84,7 +102,7 @@ export function Collection() {
           <a key={c.n} className={`tile tile--${c.tone}`} href="#join">
             <span className="tile__num">{c.n}</span>
             <div className="tile__media">
-              {c.puffer ? <Puffer /> : <img src={c.src} alt={c.alt} loading="lazy" />}
+              {c.puffer ? <Puffer /> : <img src={c.src.src} alt={c.alt} loading="lazy" />}
             </div>
             <div>
               <h3>{c.title}</h3>
@@ -139,37 +157,6 @@ export function Features() {
   );
 }
 
-export function Newsletter() {
-  const [joined, setJoined] = useState(false);
-
-  function handleSubmit(e) {
-    e.preventDefault();
-    // TODO: wire to your mailing-list provider.
-    setJoined(true);
-  }
-
-  return (
-    <section className="section newsletter" id="join">
-      <h2>Get first access to every drop.</h2>
-      {joined ? (
-        <p className="newsletter__thanks" role="status">
-          You're on the list.
-        </p>
-      ) : (
-        <form className="newsletter__form" onSubmit={handleSubmit}>
-          <label htmlFor="email" className="visually-hidden">
-            Email address
-          </label>
-          <input id="email" type="email" name="email" required placeholder="Your email" />
-          <button className="btn btn--light" type="submit">
-            Join the list
-          </button>
-        </form>
-      )}
-    </section>
-  );
-}
-
 export function Footer() {
   return (
     <footer className="footer">
@@ -180,7 +167,7 @@ export function Footer() {
         <span>© 2026 Modern Closet · Clothing store</span>
         <span>Instagram · [YOUR HANDLE]</span>
         <span>Photos: Unsplash</span>
-        <a href="#top">Back to top ↑</a>
+        <Link href="/#top">Back to top ↑</Link>
       </div>
     </footer>
   );

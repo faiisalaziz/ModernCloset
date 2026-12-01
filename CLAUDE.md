@@ -77,6 +77,23 @@ any transition not listed there.
   been sold are archived (`status = ARCHIVED`), not deleted.
 - Order and invoice numbers come from the `Counter` table, bumped in the same transaction.
 
+## Auth
+
+- Auth.js v5 (`src/auth.ts`): email + password, and Google when `AUTH_GOOGLE_ID/SECRET` are set.
+  JWT session cookie holds only `uid`, `role`, `sv` (sessionVersion).
+- **Always guard on the server** with `src/server/auth/session.ts`:
+  `getCurrentUser()`, `requireUser()`, `requireRole(['STAFF','ADMIN'])`, `requireVerifiedUser()`.
+  They re-read the user from the DB (blocked, role and sessionVersion checked every request).
+  Route handlers: wrap in `withApiAuth(...)` for JSON 401/403. Pages: pass `{ redirect: true }`.
+- `src/proxy.ts` (Next 16 middleware) only does a quick cookie check for `/account`, `/admin`,
+  `/api/admin`. It is never the only check.
+- Placing an order requires `requireVerifiedUser()`. Browsing and logging in don't.
+- Password change/reset bumps `User.sessionVersion`, which logs out every session.
+- Auth logic lives in `src/server/auth/service.ts` (framework-free, tested); server actions in
+  `src/app/(auth)/actions.ts` only parse forms and call it.
+- Never reveal whether an email has an account (signup, login and forgot-password use generic replies).
+- Emails go through `EmailService` (`src/server/email`); dev prints them to the server log.
+
 ## How we work
 
 - **One feature at a time.** Finish, test and get approval before starting the next.

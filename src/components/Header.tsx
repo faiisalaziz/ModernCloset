@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react';
-import { Puffer, jacketColors } from './Puffer.jsx';
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { Puffer, jacketColors } from './Puffer';
 
 const links = [
-  { href: '#shop', label: 'Shop' },
-  { href: '#about', label: 'Philosophy' },
-  { href: '#why', label: 'Why us' },
-  { href: '#join', label: 'Join' },
+  { href: '/#shop', label: 'Shop' },
+  { href: '/#about', label: 'Philosophy' },
+  { href: '/#why', label: 'Why us' },
+  { href: '/#join', label: 'Join' },
 ];
 
 const CYCLE_MS = 4200;
@@ -28,21 +31,21 @@ export function Intro() {
 export function Nav() {
   return (
     <header className="nav">
-      <a className="nav__logo" href="#top" aria-label="Modern Closet home">
+      <Link className="nav__logo" href="/#top" aria-label="Modern Closet home">
         MC.
-      </a>
+      </Link>
       <nav aria-label="Main">
         <ul className="nav__links">
           {links.map((l) => (
             <li key={l.href}>
-              <a href={l.href}>{l.label}</a>
+              <Link href={l.href}>{l.label}</Link>
             </li>
           ))}
         </ul>
       </nav>
-      <a className="btn btn--light" href="#shop">
+      <Link className="btn btn--light" href="/#shop">
         Shop now
-      </a>
+      </Link>
     </header>
   );
 }
@@ -53,7 +56,7 @@ function useJacketCycle() {
 
   // The page's theme colour follows the jacket.
   useEffect(() => {
-    document.documentElement.style.setProperty('--accent', jacketColors[index].hex);
+    document.documentElement.style.setProperty('--accent', jacketColors[index]!.hex);
   }, [index]);
 
   useEffect(() => {
@@ -69,9 +72,9 @@ function useJacketCycle() {
 
 export function Hero() {
   const { index, setIndex, setPaused } = useJacketCycle();
-  const current = jacketColors[index];
+  const current = jacketColors[index]!;
   const nextIndex = (index + 1) % jacketColors.length;
-  const next = jacketColors[nextIndex];
+  const next = jacketColors[nextIndex]!;
 
   return (
     <section className="hero" id="top">
@@ -102,11 +105,7 @@ export function Hero() {
         </div>
       </div>
 
-      <div
-        className="hero__stage"
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-      >
+      <div className="hero__stage" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
         <div className="badge">
           <svg viewBox="0 0 200 200" aria-hidden="true">
             <defs>
@@ -133,7 +132,7 @@ export function Hero() {
             <li key={c.name}>
               <button
                 type="button"
-                style={{ '--sw': c.hex }}
+                style={{ '--sw': c.hex } as CSSProperties}
                 aria-label={c.name}
                 aria-pressed={i === index}
                 onClick={() => setIndex(i)}
