@@ -2,16 +2,30 @@ import 'dotenv/config';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
+const alias = { '@': fileURLToPath(new URL('./src', import.meta.url)) };
+
 export default defineConfig({
-  resolve: {
-    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
-  },
+  resolve: { alias },
   test: {
-    include: ['tests/**/*.test.ts'],
     environment: 'node',
-    // Database tests share one dev database, so run files one at a time.
-    fileParallelism: false,
     testTimeout: 30_000,
-    hookTimeout: 30_000,
+    hookTimeout: 120_000,
+    projects: [
+      // Pure logic, no database.
+      { resolve: { alias }, test: { name: 'unit', include: ['tests/unit/**/*.test.ts'] } },
+      // Database tests: run against TEST_DATABASE_URL only, never the dev database.
+      {
+        resolve: { alias },
+        test: {
+          name: 'db',
+          include: ['tests/db/**/*.test.ts', 'tests/auth/**/*.test.ts'],
+          globalSetup: ['tests/setup/test-database.ts'],
+          env: { DATABASE_URL: process.env.TEST_DATABASE_URL ?? '' },
+          fileParallelism: false, // files share one database
+          testTimeout: 30_000,
+          hookTimeout: 120_000,
+        },
+      },
+    ],
   },
 });

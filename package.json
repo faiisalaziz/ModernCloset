@@ -14,7 +14,11 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "db:seed": "tsx prisma/seed.ts",
+    "create-admin": "tsx scripts/create-admin.ts",
+    "test:unit": "vitest run --project unit",
+    "test:db": "vitest run --project db"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",
@@ -36,6 +40,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.6",
     "prisma": "^7.10.1",
+    "tsx": "^4.23.15",
     "typescript": "~5.9",
     "vitest": "^5.1.2"
   }

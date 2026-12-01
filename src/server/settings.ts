@@ -1,0 +1,69 @@
+// Store settings, kept in the `Setting` table (key → JSON value).
+// Each key has a schema and a default; a missing or invalid value falls back to the default,
+// so the store keeps working even before anything is configured.
+import { z } from 'zod';
+import { db } from '@/lib/db';
+import type { GstConfig } from '@/server/tax/gst';
+
+const paise = z.number().int().nonnegative();
+const bps = z.number().int().min(0).max(10_000);
+
+export const SETTING_SCHEMAS = {
+  /** Apparel GST slabs by selling price per piece. Confirm with your CA. */
+  'gst.slabs': z
+    .array(z.object({ upToPaise: paise.nullable(), rateBps: bps }))
+    .min(1)
+    .refine((s) => s.some((x) => x.upToPaise === null), 'Needs one open-ended slab (upToPaise: null)'),
+  /** Fallback rate when slabs can't be used. */
+  'gst.defaultRateBps': bps,
+  /** Catalogue prices include GST (usual in India). */
+  'gst.pricesIncludeGst': z.boolean(),
+  'shipping.flatFeePaise': paise,
+  /** Orders at or above this subtotal ship free; null = never free. */
+  'shipping.freeAbovePaise': paise.nullable(),
+  /** Unpaid orders release their reserved stock after this many minutes. */
+  'orders.expiryMinutes': z.number().int().min(5).max(24 * 60),
+  'business.name': z.string().min(1),
+  'business.gstin': z.string(), // 15 characters once you have it
+  'business.address': z.string(),
+  /** Business's state, used to decide CGST+SGST (same state) vs IGST (other state). */
+  'business.state': z.string(),
+  'invoice.prefix': z.string().min(1).max(10),
+} as const;
+
+export type SettingKey = keyof typeof SETTING_SCHEMAS;
+export type Settings = { [K in SettingKey]: z.infer<(typeof SETTING_SCHEMAS)[K]> };
+
+export const DEFAULT_SETTINGS: Settings = {
+  'gst.slabs': [
+    { upToPaise: 250_000, rateBps: 500 }, // up to ₹2,500 per piece → 5%
+    { upToPaise: null, rateBps: 1800 }, // above → 18%
+  ],
+  'gst.defaultRateBps': 500,
+  'gst.pricesIncludeGst': true,
+  'shipping.flatFeePaise': 9_900, // ₹99
+  'shipping.freeAbovePaise': 149_900, // free from ₹1,499
+  'orders.expiryMinutes': 30,
+  'business.name': 'Modern Closet',
+  'business.gstin': '',
+  'business.address': '',
+  'business.state': '',
+  'invoice.prefix': 'MC',
+};
+
+/** All settings, with defaults for anything missing or invalid. */
+export async function getSettings(): Promise<Settings> {
+  const rows = await db.setting.findMany({ where: { key: { in: Object.keys(SETTING_SCHEMAS) } } });
+  const settings = { ...DEFAULT_SETTINGS } as Record<SettingKey, unknown>;
+  for (const row of rows) {
+    const key = row.key as SettingKey;
+    const parsed = SETTING_SCHEMAS[key].safeParse(row.value);
+    if (parsed.success) settings[key] = parsed.data;
+    else console.warn(`Setting "${key}" is invalid, using the default.`, parsed.error.issues[0]?.message);
+  }
+  return settings as Settings;
+}
+
+export function gstConfig(settings: Settings): GstConfig {
+  return { slabs: settings['gst.slabs'], pricesIncludeGst: settings['gst.pricesIncludeGst'] };
+}

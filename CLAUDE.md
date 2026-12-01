@@ -77,6 +77,22 @@ any transition not listed there.
   been sold are archived (`status = ARCHIVED`), not deleted.
 - Order and invoice numbers come from the `Counter` table, bumped in the same transaction.
 
+## Settings, GST and admin
+
+- Store settings live in the `Setting` table. Read them only through `getSettings()` in
+  `src/server/settings.ts` (typed, validated, with defaults). Add new keys there and in the seed.
+  `npm run db:seed` adds missing settings without overwriting changed ones.
+- GST: `src/server/tax/gst.ts`. Apparel GST depends on the price per piece **after discount**
+  (setting `gst.slabs`, default 5% up to ₹2,500, 18% above). Never hard-code a GST rate;
+  a product's `gstRateOverride` wins over the slabs.
+- First admin: `npm run create-admin -- email@example.com [--staff]` (prints a set-password link).
+
+## Tests
+
+- `npm test` runs everything; `npm run test:unit` needs no database.
+- Database tests run only against `TEST_DATABASE_URL` (a separate Neon branch), never the dev
+  database. Migrations are applied to it automatically before the tests run.
+
 ## Auth
 
 - Auth.js v5 (`src/auth.ts`): email + password, and Google when `AUTH_GOOGLE_ID/SECRET` are set.
