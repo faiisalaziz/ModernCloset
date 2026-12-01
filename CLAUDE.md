@@ -1,0 +1,85 @@
+# Modern Closet: e-commerce store
+
+Single-seller online clothing store. The existing landing page (hero with the
+colour-changing puffer jacket) must be kept and carried over as the home page.
+
+## Business
+
+- We sell: men's fashion only (jackets, tees, shirts, bottoms, accessories). Physical products only.
+- Country: India. Currency: INR, always stored as **integer paise**, never floats.
+  GST rates are integer basis points (`1200` = 12%).
+- Payment gateway: Razorpay.
+- Cash on Delivery: **not offered yet**, but the schema supports it (`Order.paymentMethod`,
+  `ServiceablePincode.codAvailable`). Don't build COD flows until asked.
+- Single seller: no multi-vendor. Roles: `CUSTOMER`, `STAFF`, `ADMIN`.
+- The website has its own stock pool (`ProductVariant.stock`), separate from the physical stores.
+
+## Stack
+
+- **Next.js (App Router) + TypeScript** (strict mode)
+- **PostgreSQL + Prisma** for data and migrations
+- **Styling: plain CSS with design tokens** (the landing page's `styles.css`) plus CSS Modules
+  for new components. No Tailwind: the landing page's theme relies on CSS custom
+  properties (`@property --accent` is animated and recolours the whole site), and
+  keeping one styling system avoids conflicts.
+- Tests: Vitest for unit and integration tests; Playwright for checkout end-to-end tests
+
+### Migrating from the current Vite app
+
+The landing page is a React 18 + Vite single-page app with no backend. Port it into
+Next.js as-is:
+- `src/components/*.jsx` become TypeScript components under `src/components/`.
+  `Header.jsx` and `Puffer.jsx` (hero, colour cycle) are client components (`'use client'`).
+- `src/styles.css` becomes the global stylesheet imported from `app/layout.tsx`.
+- Fonts (Bodoni Moda, Inter) move to `next/font/google`.
+- Images in `src/assets/` stay bundled locally (no hotlinking).
+- Do not change how the landing page looks or animates while porting.
+
+## Security and data rules (non-negotiable)
+
+- **Never trust prices or totals from the browser.** The client sends only product/variant
+  IDs and quantities; the server looks up prices and recalculates subtotal, shipping, tax,
+  discounts and total every time.
+- **All secrets live in `.env` only** (DB URL, payment keys, webhook secrets, auth secret).
+  Never commit `.env`; keep an up-to-date `.env.example` with dummy values.
+  Server-only secrets must never be exposed with a `NEXT_PUBLIC_` prefix.
+- **Validate all input on the server** (Zod schemas on every API route and server action),
+  even if the client already validated it.
+- **Check roles on every admin API** and admin server action, on the server, not just by hiding UI.
+- **Orders store snapshots**: copy product name, variant (size/colour), unit price, quantity,
+  line total and the full shipping address into the order at checkout time. Orders never
+  read live product prices or the user's current address afterwards.
+- **Use DB transactions** (`prisma.$transaction`) for anything that changes an order and stock
+  together: creating an order and reserving stock, cancelling and restocking, refunds.
+  Never let stock go below zero.
+- Payment success is confirmed only by the gateway's **server-side signature or webhook
+  verification**, never by a redirect or client callback alone. Webhooks must be idempotent.
+
+## Order statuses
+
+`PENDING`, `PAID`, `PROCESSING`, `SHIPPED`, `DELIVERED`, `CANCELLED`, `FAILED`, `REFUNDED`,
+`RETURN_REQUESTED`, `RETURNED`
+
+Every status change also writes an `OrderStatusHistory` row.
+
+Keep the allowed transitions in one place (e.g. `src/lib/orders/status.ts`) and reject
+any transition not listed there.
+
+## Database
+
+- Schema: `prisma/schema.prisma`. Client: import `db` from `src/lib/db.ts` (never `new PrismaClient()` elsewhere).
+- Prisma 7 with the `pg` driver adapter. Generated client lives in `src/generated/prisma` (git-ignored, built on install).
+- Hosted on Neon: `DATABASE_URL` = pooled connection (app), `DIRECT_URL` = direct connection (migrations).
+- Commands: `npm run db:migrate` (create/apply migrations), `npm run db:reset` (wipe dev DB), `npm run db:studio`.
+- CHECK constraints (stock >= 0, price <= mrp, rating 1-5 ...) are hand-written at the end of the
+  init migration. Keep them when editing; add new ones in new migrations with `--create-only`.
+- Orders, payments, refunds and invoices are never deleted (FKs use `Restrict`). Products that have
+  been sold are archived (`status = ARCHIVED`), not deleted.
+- Order and invoice numbers come from the `Counter` table, bumped in the same transaction.
+
+## How we work
+
+- **One feature at a time.** Finish, test and get approval before starting the next.
+- **Tests are required** for cart, checkout and payment logic: price recalculation,
+  stock checks, order status transitions, payment verification and webhook handling.
+- Don't change the landing page's design unless asked.
