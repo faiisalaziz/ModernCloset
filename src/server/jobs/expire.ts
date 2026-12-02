@@ -59,7 +59,7 @@ export async function expireUnpaidOrders(now = new Date(), limit = 200) {
         SELECT "id" FROM "Order" WHERE "id" = ${o.id} AND "status" = 'PENDING' AND "expiresAt" <= ${now}
         FOR UPDATE SKIP LOCKED`;
       if (rows.length === 0) return false;
-      return releasePendingOrder(tx, o.id, EXPIRED_NOTE);
+      return releasePendingOrder(tx, o.id, EXPIRED_NOTE, 'EXPIRED');
     });
     if (released) counts.expired++;
     else counts.skipped++;

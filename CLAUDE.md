@@ -232,6 +232,27 @@ any transition not listed there.
 - Compare app `Date`s only with columns the app writes (expiresAt, paidAt, capturedAt, startedAt…), not with
   DB-default timestamps; for DB-written times (RateLimit.windowStart) compare in SQL with `now()`.
 
+## Customer account
+
+- Pages under `src/app/(shop)/account/` (overview, orders, order detail, addresses, profile); guest tracking at
+  `/track`. Server logic in `src/server/account/` (orders, cancel, addresses, profile, track).
+- **Ownership:** every account query/write includes the logged-in `userId` in its `where` (orders by
+  `orderNumber + userId`, addresses by `id + userId`). Another customer's id is "not found", never "forbidden".
+  Actions in `account/actions.ts` start with `requireUser()` and pass only `user.id`.
+- Cancel (`cancelMyOrder`, `src/lib/orders/cancel-rules.ts`): PENDING → release reservation; PAID (not yet
+  PROCESSING) → CANCELLED, RESTOCK movements, `RefundRequest` (REQUESTED) for admin approval. Order row locked.
+- `Order.cancelReason`: EXPIRED | CUSTOMER | REPLACED | ADMIN. Only EXPIRED orders may be revived by a late
+  payment; others are refunded automatically (`mark-paid.ts`).
+- Address book uses the same rules as checkout (`addressSchema` + `checkDeliverable` in
+  `src/server/shipping/deliverable.ts`), max 10, one default.
+- Password change logs out every session (including the current one). Account deletion anonymises the user
+  (`deletedAt`, email `deleted-<id>@deleted.invalid`), deletes addresses/cart/wishlist/tokens/Google link,
+  keeps orders and invoices; refused while an order is active.
+- Guest tracking (`trackOrder`): order number + email or phone, rate-limited per IP and per order, returns
+  status and timeline only; wrong details and unknown orders give the identical message.
+- Forms that can fail validation return the typed `values` and re-render with them (React resets forms after
+  an action).
+
 ## Auth
 
 - Auth.js v5 (`src/auth.ts`): email + password, and Google when `AUTH_GOOGLE_ID/SECRET` are set.

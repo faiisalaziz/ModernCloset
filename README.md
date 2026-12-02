@@ -89,6 +89,8 @@ In development, emails (verification, password reset) are printed in the termina
 | `/product/<slug>` | Product page: photos, sizes, pincode check, size guide, back-in-stock alerts |
 | `/cart` | The bag (also a slide-out drawer from the bag icon in the header) |
 | `/checkout` | Contact, address (pincode checked live), totals with GST, place order |
+| `/account` | Customer account: orders (with cancel and tracking), addresses, profile, delete account |
+| `/track` | Guest order tracking (order number + email or phone; status only) |
 | `/order/<number>` | The order (owner, or a guest with the secret link), with **Pay** / **Retry payment** via Razorpay |
 
 - Shoppers only ever see products that are **Published**, whose launch date has passed, and whose category (and its parents) is active.

@@ -22,7 +22,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const params = await searchParams;
   const callbackUrl = safeCallbackUrl(params.callbackUrl);
   const user = await getCurrentUser();
-  const notice = params.error ? (ERRORS[params.error] ?? 'Something went wrong. Please try again.') : undefined;
+  const notice = params.error
+    ? (ERRORS[params.error] ?? 'Something went wrong. Please try again.')
+    : params.notice === 'password-changed'
+      ? 'Your password was changed and you were logged out everywhere. Please log in with your new password.'
+      : undefined;
 
   return (
     <>

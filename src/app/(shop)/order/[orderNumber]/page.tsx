@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- small thumbnails already resized by Cloudinary */
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { PayButton } from '@/components/checkout/PayButton';
 import styles from '@/components/checkout/checkout.module.css';
 import { imageUrl } from '@/lib/catalog/image-rules';
@@ -25,6 +25,8 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const token = typeof sp.t === 'string' ? sp.t : null;
   const order = await findOrderForViewer(orderNumber, { userId: user?.id ?? null, token });
   if (!order) notFound();
+  // Logged-in owners get the full account view (timeline, cancel, tracking).
+  if (user && order.userId === user.id) redirect(`/account/orders/${order.orderNumber}`);
 
   const address = order.shippingAddress as Snapshot;
   const expired = order.status === 'PENDING' && !!order.expiresAt && order.expiresAt <= new Date();

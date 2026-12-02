@@ -34,13 +34,15 @@ export async function sendOrderConfirmation(o: OrderForEmail, invoiceNumber: str
 }
 
 /** Late payment that couldn't be fulfilled: the money is on its way back. */
-export async function sendLatePaymentRefund(o: OrderForEmail, amount: number) {
+export async function sendLatePaymentRefund(o: OrderForEmail, amount: number, why: 'soldOut' | 'cancelled' = 'soldOut') {
   try {
     await getEmailService().send({
       to: o.email,
       subject: `Refund for order ${o.orderNumber}`,
       text: [
-        `Your payment for order ${o.orderNumber} reached us after the time we could hold your items, and some of them have since sold out.`,
+        why === 'cancelled'
+          ? `A payment for order ${o.orderNumber} reached us after the order had been cancelled, so we haven’t charged you for it.`
+          : `Your payment for order ${o.orderNumber} reached us after the time we could hold your items, and some of them have since sold out.`,
         '',
         `We’ve started a full refund of ${formatINR(amount)} to your original payment method. Banks usually take 5–7 working days to show it.`,
         '',

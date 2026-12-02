@@ -8,11 +8,13 @@ import { flagPaymentIssue } from './issues';
 import { gateway, GatewayError, type RzpRefund } from './razorpay';
 import { sendLatePaymentRefund } from './emails';
 
+export type RefundNotice = 'soldOut' | 'cancelled' | null;
+
 /**
  * Refunds a captured payment in full, once. A Refund row is created first under a lock on the
  * Payment row, so the verify call and the webhook can never both start a refund.
  */
-export async function refundPayment(paymentRowId: string, reason: string, opts: { kind: PaymentIssueKind; notifyLate: boolean }): Promise<'started' | 'exists' | 'failed'> {
+export async function refundPayment(paymentRowId: string, reason: string, opts: { kind: PaymentIssueKind; notify: RefundNotice }): Promise<'started' | 'exists' | 'failed'> {
   const start = await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "Payment" WHERE "id" = ${paymentRowId} FOR UPDATE`;
     const p = await tx.payment.findUniqueOrThrow({ where: { id: paymentRowId }, include: { order: { select: { id: true, orderNumber: true, email: true, grandTotal: true, userId: true } } } });
@@ -51,7 +53,7 @@ export async function refundPayment(paymentRowId: string, reason: string, opts: 
     });
     return 'failed';
   }
-  if (opts.notifyLate) await sendLatePaymentRefund(payment.order, refund.amount);
+  if (opts.notify) await sendLatePaymentRefund(payment.order, refund.amount, opts.notify);
   return 'started';
 }
 

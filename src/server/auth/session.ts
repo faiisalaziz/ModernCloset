@@ -40,6 +40,7 @@ const userSelect = {
   emailVerified: true,
   isBlocked: true,
   sessionVersion: true,
+  deletedAt: true,
 } as const;
 
 export type CurrentUser = { id: string; name: string | null; email: string; phone: string | null; role: Role; emailVerified: Date | null };
@@ -50,8 +51,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const id = session?.user?.id;
   if (!id) return null;
   const user = await db.user.findUnique({ where: { id }, select: userSelect });
-  // Deleted, blocked, or the password changed since this session was created.
-  if (!user || user.isBlocked || user.sessionVersion !== session.sessionVersion) return null;
+  // Gone, blocked, account deleted, or the password changed since this session was created.
+  if (!user || user.isBlocked || user.deletedAt || user.sessionVersion !== session.sessionVersion) return null;
   return { id: user.id, name: user.name, email: user.email, phone: user.phone, role: user.role, emailVerified: user.emailVerified };
 });
 

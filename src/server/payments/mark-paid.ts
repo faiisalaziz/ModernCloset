@@ -24,7 +24,8 @@ type Tx = Prisma.TransactionClient;
 
 /** Locks the order row so verify and webhook can't both act on it at the same time. */
 async function lockOrder(tx: Tx, orderId: string) {
-  const rows = await tx.$queryRaw<{ id: string; status: OrderStatus }[]>`SELECT "id", "status" FROM "Order" WHERE "id" = ${orderId} FOR UPDATE`;
+  const rows = await tx.$queryRaw<{ id: string; status: OrderStatus; cancelReason: string | null }[]>`
+    SELECT "id", "status", "cancelReason"::text AS "cancelReason" FROM "Order" WHERE "id" = ${orderId} FOR UPDATE`;
   return rows[0] ?? null;
 }
 
@@ -66,6 +67,10 @@ export async function markOrderPaid(orderId: string, paymentRowId: string, payme
         return { result: 'alreadyPaid' };
       }
       if (order.status === 'REFUNDED') return { result: 'alreadyPaid' };
+      // Cancelled by the customer, by staff or replaced by a newer checkout: never revive it, refund instead.
+      if (order.status === 'CANCELLED' && order.cancelReason !== 'EXPIRED') {
+        return { result: 'refunding', reason: 'Paid after the order had been cancelled.' };
+      }
 
       const items = await tx.orderItem.findMany({ where: { orderId }, select: { variantId: true, quantity: true }, orderBy: { variantId: 'asc' } });
       const ids = items.map((i) => i.variantId);
@@ -90,8 +95,9 @@ export async function markOrderPaid(orderId: string, paymentRowId: string, payme
       }
       await tx.stockMovement.createMany({ data: items.map((i) => ({ variantId: i.variantId, change: -i.quantity, reason: 'SALE' as const, refType: 'Order', refId: orderId })) });
 
-      const moved = await changeOrderStatus(tx, order, 'PAID', {
+      const moved = await changeOrderStatus(tx, { id: order.id, status: order.status }, 'PAID', {
         note: hasReservation ? `Payment ${payment.id} captured.` : `Payment ${payment.id} captured after the reservation expired; stock was still available and has been taken.`,
+        extra: hasReservation ? undefined : { cancelReason: null, cancelledAt: null },
       });
       if (!moved) throw new Error('Order changed while being marked paid'); // lock makes this unreachable
 
@@ -113,7 +119,12 @@ export async function markOrderPaid(orderId: string, paymentRowId: string, payme
     return { result: outcome.result };
   }
   if (outcome.result === 'refunding') {
-    await refundPayment(paymentRowId, outcome.reason, { kind: outcome.reason.startsWith('Paid twice') ? 'DUPLICATE_PAYMENT' : 'LATE_PAYMENT_REFUNDED', notifyLate: !outcome.reason.startsWith('Paid twice') });
+    const twice = outcome.reason.startsWith('Paid twice');
+    const afterCancel = outcome.reason.startsWith('Paid after the order had been cancelled');
+    await refundPayment(paymentRowId, outcome.reason, {
+      kind: twice ? 'DUPLICATE_PAYMENT' : 'LATE_PAYMENT_REFUNDED',
+      notify: twice ? null : afterCancel ? 'cancelled' : 'soldOut',
+    });
     return { result: 'refunding', reason: outcome.reason };
   }
   return { result: 'alreadyPaid' };

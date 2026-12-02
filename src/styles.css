@@ -219,6 +219,43 @@ img {
   transform-origin: right;
   transition: transform 0.35s;
 }
+/* Search, account and bag icons plus "Shop now" on the right of the nav */
+.nav__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.nav__actions .btn {
+  white-space: nowrap;
+}
+@media (max-width: 420px) {
+  .nav__actions {
+    gap: 6px;
+  }
+  .nav__actions .btn {
+    padding: 0 16px;
+    min-height: 42px;
+  }
+  .nav__actions :is(.nav__icon, button[aria-label='Search'], button[aria-controls='cart-drawer']) {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* Round icon links in the nav (account) */
+.nav__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid rgb(255 255 255 / 0.6);
+  border-radius: 50%;
+}
+.nav__icon:hover,
+.nav__icon:focus-visible {
+  background: rgb(255 255 255 / 0.15);
+  outline: none;
+}
 .nav__links a:hover::after {
   transform: scaleX(1);
   transform-origin: left;

@@ -17,7 +17,8 @@ import { loadShopCategories } from '@/server/shop/visibility';
 import { nextOrderNumber } from '@/server/orders/number';
 import { releaseExpiredFor, releasePendingOrder } from '@/server/orders/release';
 import { guestOrderToken, hashToken } from '@/server/orders/access';
-import { pricingFingerprint, priceOrder, sameState, type OrderPricing, type PricingRules } from './pricing';
+import { pricingFingerprint, priceOrder, type OrderPricing, type PricingRules } from './pricing';
+import { checkDeliverable } from '@/server/shipping/deliverable';
 
 export type CheckoutUser = { id: string; email: string; emailVerified: Date | null; phone: string | null } | null;
 
@@ -47,12 +48,9 @@ function pricingRules(s: Settings): PricingRules {
 
 /** The pincode must be one we deliver to, and match the chosen state. */
 async function resolveDelivery(pincode: string, state: string | undefined) {
-  const row = await db.serviceablePincode.findUnique({ where: { pincode }, select: { city: true, state: true, isActive: true, shippingCharge: true } });
-  if (!row || !row.isActive) return fail(422, 'UNSERVICEABLE', `Sorry, we don’t deliver to ${pincode} yet. Please use another address.`, { fields: { pincode: 'We don’t deliver here yet.' } });
-  if (state && !sameState(state, row.state)) {
-    return fail(422, 'STATE_MISMATCH', `Pincode ${pincode} is in ${row.state}. Please check the state.`, { fields: { state: `Pincode ${pincode} is in ${row.state}.` } });
-  }
-  return { city: row.city, state: findState(row.state)?.name ?? row.state, shippingCharge: row.shippingCharge };
+  const d = await checkDeliverable(pincode, state);
+  if (!d.ok) return fail(422, d.code, d.message, { fields: { [d.field]: d.fieldMessage } });
+  return { city: d.city, state: d.state, shippingCharge: d.shippingCharge };
 }
 
 const variantSelect = {
@@ -256,7 +254,7 @@ export async function createOrder(ctx: CheckoutContext, raw: unknown, now = new 
         // An older unpaid order from this bag (different items or address) gives its stock back first,
         // so the shopper's own reservation doesn't count against them.
         const older = await tx.order.findMany({ where: { sourceCartId: cartId, status: 'PENDING' }, select: { id: true } });
-        for (const o of older) await releasePendingOrder(tx, o.id, 'Replaced by a newer checkout from the same bag.');
+        for (const o of older) await releasePendingOrder(tx, o.id, 'Replaced by a newer checkout from the same bag.', 'REPLACED');
         if (older.length) {
           for (const v of await tx.productVariant.findMany({ where: { id: { in: ids } }, select: variantSelect })) variants.set(v.id, v);
         }

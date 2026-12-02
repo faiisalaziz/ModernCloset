@@ -167,6 +167,7 @@ export function Footer() {
         <span>© 2026 Modern Closet · Clothing store</span>
         <span>Instagram · [YOUR HANDLE]</span>
         <span>Photos: Unsplash</span>
+        <Link href="/track">Track an order</Link>
         <Link href="/#top">Back to top ↑</Link>
       </div>
     </footer>

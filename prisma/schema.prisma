@@ -94,6 +94,8 @@ model User {
   isBlocked      Boolean   @default(false)
   // Bumped on password change/reset; sessions carrying an older value are rejected.
   sessionVersion Int       @default(0)
+  // Set when the customer deletes their account: personal data is anonymised, orders are kept.
+  deletedAt      DateTime?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
@@ -107,6 +109,8 @@ model User {
   backInStock       BackInStockRequest[]
   couponRedemptions CouponRedemption[]
   statusChanges     OrderStatusHistory[]
+  refundRequests    RefundRequest[]      @relation("RefundRequestedBy")
+  refundDecisions   RefundRequest[]      @relation("RefundDecidedBy")
   stockMovements    StockMovement[]
   auditLogs         AuditLog[]
 
@@ -383,6 +387,8 @@ model Order {
   shippedAt        DateTime?
   deliveredAt      DateTime?
   cancelledAt      DateTime?
+  // Why it was cancelled. Only EXPIRED orders may be revived by a late payment; others are refunded.
+  cancelReason     CancelReason?
   expiresAt        DateTime? // unpaid orders release their stock after this
   notes            String?
   // Tax breakdown (paise). CHECK cgstTotal + sgstTotal + igstTotal = taxTotal.
@@ -409,6 +415,7 @@ model Order {
   invoice          Invoice?
   couponRedemption CouponRedemption?
   paymentIssues    PaymentIssue[]
+  refundRequests   RefundRequest[]
 
   @@index([userId])
   @@index([email])
@@ -553,6 +560,43 @@ model JobRun {
   updatedAt  DateTime   @updatedAt
 
   @@index([job, startedAt])
+}
+
+enum CancelReason {
+  EXPIRED // payment window ran out
+  CUSTOMER // the customer cancelled
+  REPLACED // a newer checkout from the same bag
+  ADMIN // staff cancelled
+}
+
+enum RefundRequestStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+// A customer cancelled a paid order: an admin approves the refund (money moves in the refunds feature).
+// At most one open (REQUESTED/APPROVED) request per order: partial unique index in the migration.
+model RefundRequest {
+  id            String              @id @default(cuid())
+  orderId       String
+  amount        Int // paise
+  reason        String?
+  status        RefundRequestStatus @default(REQUESTED)
+  requestedById String?
+  decidedById   String?
+  decidedAt     DateTime?
+  decisionNote  String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  order       Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  requestedBy User? @relation("RefundRequestedBy", fields: [requestedById], references: [id], onDelete: SetNull)
+  decidedBy   User? @relation("RefundDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([status, createdAt])
 }
 
 model WebhookEvent {
