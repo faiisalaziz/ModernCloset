@@ -9,7 +9,14 @@ Project rules for contributors (and Claude) are in [CLAUDE.md](CLAUDE.md).
    ```powershell
    npm install
    ```
-2. **Environment:** copy `.env.example` to `.env` and fill it in:
+2. **Database for development:** no account needed. In its own terminal, leave this running:
+   ```powershell
+   npm run db:local
+   ```
+   It runs PostgreSQL 18 on `localhost:5433` with data in `%LOCALAPPDATA%\modern-closet\pgdata`
+   (outside OneDrive), and creates `modern_closet` and `modern_closet_test`. Your `.env` points at it
+   (`LOCAL_DB_PASSWORD`, `DATABASE_URL`, `DIRECT_URL`, `TEST_DATABASE_URL`). For the live site, use Neon instead.
+3. **Environment:** copy `.env.example` to `.env` and fill it in:
    - `DATABASE_URL`: Neon pooled connection (host contains `-pooler`)
    - `DIRECT_URL`: Neon direct connection (pooling off), used for migrations
    - `TEST_DATABASE_URL`: a separate Neon branch (e.g. `test`), pooling off, used only by tests
@@ -17,14 +24,14 @@ Project rules for contributors (and Claude) are in [CLAUDE.md](CLAUDE.md).
    - `APP_URL`: `http://localhost:3000` locally, your domain in production
    - `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET`: optional, enables "Continue with Google"
    - `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET`: product image uploads
-3. **Create the database tables and default settings:**
+4. **Create the database tables and default settings:**
    ```powershell
    npm run db:migrate
    ```
    ```powershell
    npm run db:seed
    ```
-4. **Create the first admin** (see below), then start the site:
+5. **Create the first admin** (see below), then start the site:
    ```powershell
    npm run dev
    ```

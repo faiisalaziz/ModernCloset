@@ -18,7 +18,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "create-admin": "tsx scripts/create-admin.ts",
     "test:unit": "vitest run --project unit",
-    "test:db": "vitest run --project db"
+    "test:db": "vitest run --project db",
+    "db:local": "tsx scripts/local-db.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",
@@ -38,6 +39,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "dotenv": "^18.0.10",
+    "embedded-postgres": "^18.7.0-beta.19",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.6",
     "prisma": "^7.10.1",

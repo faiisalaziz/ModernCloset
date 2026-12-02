@@ -69,7 +69,7 @@ any transition not listed there.
 
 - Schema: `prisma/schema.prisma`. Client: import `db` from `src/lib/db.ts` (never `new PrismaClient()` elsewhere).
 - Prisma 7 with the `pg` driver adapter. Generated client lives in `src/generated/prisma` (git-ignored, built on install).
-- Hosted on Neon: `DATABASE_URL` = pooled connection (app), `DIRECT_URL` = direct connection (migrations).
+- Development: local PostgreSQL via `npm run db:local` (port 5433, UTF-8). Production: Neon, with `DATABASE_URL` = pooled connection (app), `DIRECT_URL` = direct connection (migrations).
 - Commands: `npm run db:migrate` (create/apply migrations), `npm run db:reset` (wipe dev DB), `npm run db:studio`.
 - CHECK constraints (stock >= 0, price <= mrp, rating 1-5 ...) are hand-written at the end of the
   init migration. Keep them when editing; add new ones in new migrations with `--create-only`.

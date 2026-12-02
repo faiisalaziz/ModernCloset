@@ -49,17 +49,19 @@ describe('ProductVariant constraints', () => {
     expect(v.reservedStock).toBe(0);
   });
 
+  // Negative stock breaks two rules at once (stock >= 0 and reservedStock <= stock);
+  // Postgres reports whichever it checks first.
+  const NEGATIVE_STOCK = /ProductVariant_(stock_nonnegative|reserved_lte_stock)/;
+
   it('rejects negative stock', async () => {
-    await expect(db.productVariant.create({ data: variantData({ stock: -1 }) })).rejects.toThrow(
-      /ProductVariant_stock_nonnegative/,
-    );
+    await expect(db.productVariant.create({ data: variantData({ stock: -1 }) })).rejects.toThrow(NEGATIVE_STOCK);
   });
 
   it('rejects an update that would take stock below zero', async () => {
     const v = await db.productVariant.create({ data: variantData({ stock: 1 }) });
     await expect(
       db.productVariant.update({ where: { id: v.id }, data: { stock: { decrement: 2 } } }),
-    ).rejects.toThrow(/ProductVariant_stock_nonnegative/);
+    ).rejects.toThrow(NEGATIVE_STOCK);
     const after = await db.productVariant.findUniqueOrThrow({ where: { id: v.id } });
     expect(after.stock).toBe(1);
   });

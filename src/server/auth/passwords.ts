@@ -29,6 +29,19 @@ export async function burnPasswordCheck(password: string) {
 
 const common = new Set(COMMON_PASSWORDS);
 
+// Words an attacker would try first against this particular site.
+const SITE_WORDS = ['moderncloset', 'modern closet', 'modern-closet'];
+
+/**
+ * True for passwords on the common list, and for a common word with digits or
+ * symbols stuck on either end ("password123", "Qwerty@2024", "!!iloveyou"),
+ * the site's own name, or one character repeated ("aaaaaaaa").
+ */
 export function isCommonPassword(password: string) {
-  return common.has(password.trim().toLowerCase());
+  const p = password.trim().toLowerCase();
+  if (common.has(p)) return true;
+  const core = p.replace(/^[^a-z]+|[^a-z]+$/g, '');
+  if (core.length >= 4 && common.has(core)) return true;
+  if (SITE_WORDS.some((w) => p.includes(w))) return true;
+  return /^(.)\1+$/.test(p);
 }

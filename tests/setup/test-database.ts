@@ -10,7 +10,12 @@ export default function setup() {
         '(e.g. a Neon branch called "test"). Add its direct connection string to .env. See .env.example.',
     );
   }
-  const same = (a?: string) => !!a && new URL(a).host === new URL(testUrl).host;
+  // Same server AND same database name = same database (dev and test may share a host).
+  const id = (u: string) => {
+    const url = new URL(u);
+    return `${url.host}${url.pathname}`;
+  };
+  const same = (a?: string) => !!a && id(a) === id(testUrl);
   if (same(process.env.DATABASE_URL) || same(process.env.DIRECT_URL)) {
     throw new Error('TEST_DATABASE_URL points at the same database as DATABASE_URL/DIRECT_URL. Use a separate test branch.');
   }

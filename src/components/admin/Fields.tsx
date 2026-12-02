@@ -85,7 +85,8 @@ export function TextareaField({ name, label, error, hint, ...rest }: Base & Omit
 }
 
 export function CheckboxField({ name, label, error, hint, ...rest }: Base & Omit<InputHTMLAttributes<HTMLInputElement>, 'name' | 'type'>) {
-  const { id, describedBy } = ids(name, error, hint);
+  // Several checkboxes can share a name (e.g. tags), so the value makes each id unique.
+  const { id, describedBy } = ids(rest.value === undefined ? name : `${name}-${String(rest.value)}`, error, hint);
   return (
     <div className={styles.field}>
       <label className={styles.checkbox} htmlFor={id}>

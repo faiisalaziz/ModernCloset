@@ -22,6 +22,8 @@ export default defineConfig({
           globalSetup: ['tests/setup/test-database.ts'],
           env: { DATABASE_URL: process.env.TEST_DATABASE_URL ?? '' },
           fileParallelism: false, // files share one database
+          // Let Vite resolve next-auth's extension-less imports of "next/server".
+          server: { deps: { inline: ['next-auth', '@auth/core'] } },
           testTimeout: 30_000,
           hookTimeout: 120_000,
         },
