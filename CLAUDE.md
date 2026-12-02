@@ -134,8 +134,8 @@ any transition not listed there.
   `getCurrentUser()`, `requireUser()`, `requireRole(['STAFF','ADMIN'])`, `requireVerifiedUser()`.
   They re-read the user from the DB (blocked, role and sessionVersion checked every request).
   Route handlers: wrap in `withApiAuth(...)` for JSON 401/403. Pages: pass `{ redirect: true }`.
-- `src/proxy.ts` (Next 16 middleware) only does a quick cookie check for `/account`, `/admin`,
-  `/api/admin`. It is never the only check.
+- `src/proxy.ts` (Next 16 middleware) only checks that someone is logged in for `/account`, `/admin`,
+  `/api/admin`. It never checks roles (the cookie role can be stale); pages and APIs do, from the DB.
 - Placing an order requires `requireVerifiedUser()`. Browsing and logging in don't.
 - Password change/reset bumps `User.sessionVersion`, which logs out every session.
 - Auth logic lives in `src/server/auth/service.ts` (framework-free, tested); server actions in

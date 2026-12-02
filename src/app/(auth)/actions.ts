@@ -3,6 +3,8 @@
 import { headers } from 'next/headers';
 import { AuthError, CredentialsSignin } from 'next-auth';
 import { signIn, signOut } from '@/auth';
+import { db } from '@/lib/db';
+import { can } from '@/lib/permissions';
 import { RateLimitError, clientIp } from '@/server/auth/rate-limit';
 import * as service from '@/server/auth/service';
 import { getCurrentUser } from '@/server/auth/session';
@@ -44,9 +46,17 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
   const parsed = loginSchema.safeParse({ email, password });
   if (!parsed.success) return { ok: false, errors: fieldErrors(parsed.error), values };
 
+  // No particular page requested? Staff and admins land on the dashboard, customers on the store.
+  // (Only used after a successful login, so it reveals nothing about the account.)
+  let redirectTo = safeCallbackUrl(str(formData, 'callbackUrl'));
+  if (redirectTo === '/') {
+    const account = await db.user.findUnique({ where: { email: parsed.data.email }, select: { role: true } });
+    if (account && can(account, 'admin.access')) redirectTo = '/admin';
+  }
+
   try {
     // On success this throws a redirect, which Next.js handles.
-    await signIn('credentials', { email, password, redirectTo: safeCallbackUrl(str(formData, 'callbackUrl')) });
+    await signIn('credentials', { email, password, redirectTo });
     return { ok: true };
   } catch (e) {
     if (e instanceof CredentialsSignin) {

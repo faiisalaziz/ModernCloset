@@ -2,9 +2,10 @@ import NextAuth from 'next-auth';
 import { NextResponse } from 'next/server';
 import { authConfig } from './auth.config';
 
-// First line of defence only: a quick check of the session cookie.
-// Every page, route handler and server action still calls requireUser()/requireRole(),
-// which re-checks the user in the database.
+// First line of defence only: "is anyone logged in?", from the session cookie.
+// Roles are NOT checked here: the role saved in the cookie can be out of date (someone
+// promoted or demoted since logging in). Every admin page, route handler and server
+// action calls requirePermission(), which reads the current role from the database.
 const { auth } = NextAuth(authConfig);
 
 export default auth((req) => {
@@ -17,12 +18,6 @@ export default auth((req) => {
     const login = new URL('/login', req.nextUrl);
     login.searchParams.set('callbackUrl', pathname + search);
     return NextResponse.redirect(login);
-  }
-
-  const isAdminArea = pathname.startsWith('/admin') || pathname.startsWith('/api/admin');
-  if (isAdminArea && user.role !== 'STAFF' && user.role !== 'ADMIN') {
-    if (isApi) return NextResponse.json({ error: "You don't have access to this." }, { status: 403 });
-    return NextResponse.redirect(new URL('/', req.nextUrl));
   }
 
   return NextResponse.next();

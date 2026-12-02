@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { googleEnabled } from '@/auth';
+import { can } from '@/lib/permissions';
 import type { CurrentUser } from '@/server/auth/session';
 import { googleAction, logoutAction } from './actions';
 import styles from './auth.module.css';
@@ -32,9 +33,15 @@ export function SignedInNotice({ user }: { user: CurrentUser }) {
         You&apos;re logged in as <b>{user.email}</b>.
       </p>
       <div className={styles.row}>
-        <Link href="/" className={styles.link}>
-          Continue shopping
-        </Link>
+        {can(user, 'admin.access') ? (
+          <Link href="/admin" className={styles.link}>
+            Go to admin dashboard →
+          </Link>
+        ) : (
+          <Link href="/" className={styles.link}>
+            Continue shopping
+          </Link>
+        )}
         <form action={logoutAction}>
           <button type="submit" className={styles.plainButton}>
             Log out
