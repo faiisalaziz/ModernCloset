@@ -15,6 +15,7 @@ export function SelectAll() {
   return (
     <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
       <input
+        id="bulk-select-all"
         type="checkbox"
         onChange={(e) => {
           for (const b of boxes()) b.checked = e.target.checked;
@@ -36,6 +37,8 @@ export function BulkBar() {
     if (!state.at || !state.message) return;
     toast.show(state.message, state.ok ? 'success' : 'error');
     for (const b of boxes()) b.checked = false;
+    const selectAll = document.getElementById('bulk-select-all') as HTMLInputElement | null;
+    if (selectAll) selectAll.checked = false;
     router.refresh();
   }, [state, toast, router]);
 
