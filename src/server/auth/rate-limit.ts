@@ -23,6 +23,7 @@ export const LIMITS = {
   quoteIp: (ip: string): Limit => ({ key: `checkout:quote:${ip}`, max: 120, windowMs: 5 * MIN }),
   orderIp: (ip: string): Limit => ({ key: `checkout:order:${ip}`, max: 20, windowMs: 10 * MIN }),
   orderEmail: (email: string): Limit => ({ key: `checkout:email:${email}`, max: 10, windowMs: 10 * MIN }),
+  paymentIp: (ip: string): Limit => ({ key: `payment:ip:${ip}`, max: 30, windowMs: 10 * MIN }),
 };
 
 export class RateLimitError extends Error {

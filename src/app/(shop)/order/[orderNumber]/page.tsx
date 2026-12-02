@@ -2,7 +2,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { DevMarkPaid } from '@/components/checkout/DevMarkPaid';
+import { PayButton } from '@/components/checkout/PayButton';
 import styles from '@/components/checkout/checkout.module.css';
 import { imageUrl } from '@/lib/catalog/image-rules';
 import { isCloudinaryUrl } from '@/lib/catalog/cloudinary-loader';
@@ -10,7 +10,6 @@ import { formatINR } from '@/lib/money';
 import { STATUS_LABELS } from '@/lib/orders/status';
 import { getCurrentUser } from '@/server/auth/session';
 import { findOrderForViewer } from '@/server/orders/access';
-import { devPaymentsEnabled } from '@/server/orders/dev-payment';
 
 // The secret guest link must never leak to other sites through the Referer header.
 export const metadata: Metadata = { title: 'Your order', robots: { index: false, follow: false }, referrer: 'no-referrer' };
@@ -31,6 +30,10 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const expired = order.status === 'PENDING' && !!order.expiresAt && order.expiresAt <= new Date();
   const statusClass = ['PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED'].includes(order.status) ? styles.statusPaid : ['CANCELLED', 'FAILED'].includes(order.status) ? styles.statusBad : '';
   const intra = order.igstTotal === 0 && order.taxTotal > 0;
+  const lastFailure = order.payments.find((p) => p.status === 'FAILED' && p.errorDescription)?.errorDescription ?? null;
+  const captured = order.payments.some((p) => p.status === 'CAPTURED' || p.status === 'REFUNDED');
+  const refund = order.refunds[0] ?? null;
+  const paidStatuses = ['PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'RETURN_REQUESTED', 'RETURNED'];
 
   return (
     <div className={styles.page}>
@@ -53,13 +56,28 @@ export default async function OrderPage({ params, searchParams }: Props) {
         <div className={styles.steps}>
           {order.status === 'PENDING' && !expired && (
             <section className={styles.next} aria-labelledby="next">
-              <h2 id="next">Payment step coming next</h2>
-              <p>
-                Your items are reserved until {when(order.expiresAt!)}. Online payment (UPI, cards, netbanking) is being added; you’ll pay {formatINR(order.grandTotal)} here.
-              </p>
+              <h2 id="next">Pay to confirm your order</h2>
+              <p>Your items are reserved until {when(order.expiresAt!)}.</p>
+              <PayButton orderNumber={order.orderNumber} token={token} amount={order.grandTotal} expiresAtLabel={when(order.expiresAt!)} lastFailure={lastFailure} />
             </section>
           )}
-          {(expired || order.status === 'CANCELLED') && (
+          {order.status === 'CANCELLED' && captured && (
+            <div className={styles.warn} role="status">
+              <b>Your payment arrived after we had to release your items, and they’ve sold out.</b>
+              <span>
+                {refund?.status === 'PROCESSED'
+                  ? `We’ve refunded ${formatINR(refund.amount)}.`
+                  : `We’re refunding ${formatINR(order.grandTotal)} to your original payment method; banks usually take 5–7 working days.`}
+              </span>
+            </div>
+          )}
+          {order.status === 'REFUNDED' && (
+            <div className={styles.warn} role="status">
+              <b>This order was refunded.</b>
+              {refund && <span>{formatINR(refund.amount)} went back to your original payment method.</span>}
+            </div>
+          )}
+          {(expired || order.status === 'CANCELLED') && !captured && (
             <div className={styles.warn} role="status">
               <b>This order wasn’t paid in time, so the items were released.</b>
               <span>Your bag still has them. You can check out again.</span>
@@ -68,13 +86,14 @@ export default async function OrderPage({ params, searchParams }: Props) {
               </Link>
             </div>
           )}
-          {order.status === 'PAID' && (
+          {paidStatuses.includes(order.status) && (
             <div className={styles.warn} role="status" style={{ background: '#e6f4ea', borderColor: '#9fd3ae' }}>
               <b>Payment received. Thank you!</b>
-              <span>We’ll email {order.email} when it ships.</span>
+              <span>
+                {order.invoice ? `Invoice ${order.invoice.invoiceNumber}. ` : ''}We’ll email {order.email} when it ships.
+              </span>
             </div>
           )}
-          {order.status === 'PENDING' && !expired && devPaymentsEnabled() && <DevMarkPaid orderNumber={order.orderNumber} token={token} />}
 
           <section className={styles.step} aria-labelledby="o-address">
             <h2 id="o-address" className={styles.stepHead}>

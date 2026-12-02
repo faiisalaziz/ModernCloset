@@ -88,7 +88,7 @@ In development, emails (verification, password reset) are printed in the termina
 | `/product/<slug>` | Product page: photos, sizes, pincode check, size guide, back-in-stock alerts |
 | `/cart` | The bag (also a slide-out drawer from the bag icon in the header) |
 | `/checkout` | Contact, address (pincode checked live), totals with GST, place order |
-| `/order/<number>` | The order (owner, or a guest with the secret link). Until payments exist, a dev-only "Mark as paid" button |
+| `/order/<number>` | The order (owner, or a guest with the secret link), with **Pay** / **Retry payment** via Razorpay |
 
 - Shoppers only ever see products that are **Published**, whose launch date has passed, and whose category (and its parents) is active.
 - Filters and sort live in the URL (`/shop/tees?size=M&color=navy&max=1500&sort=price_asc`), so links can be shared.
@@ -100,4 +100,49 @@ In development, emails (verification, password reset) are printed in the termina
 - Cart: at most `cart.maxQtyPerItem` (default 5) of one item. Guest carts are kept 30 days. In production set
   `CRON_SECRET` (a long random string) so the daily cleanup job can run.
 - Set `APP_URL` in `.env` to the real site address in production: canonical links and breadcrumbs use it.
+
+## Payments: Razorpay test mode
+
+### 1. Keys
+1. Razorpay Dashboard → switch to **Test Mode** (toggle at the top).
+2. **Account & Settings → API Keys → Generate Test Key.**
+3. In `.env` (never commit it):
+   ```
+   RAZORPAY_KEY_ID="rzp_test_..."
+   RAZORPAY_KEY_SECRET="..."
+   NEXT_PUBLIC_RAZORPAY_KEY_ID="rzp_test_..."   # same as RAZORPAY_KEY_ID
+   RAZORPAY_WEBHOOK_SECRET="any long random string you choose"
+   ```
+   Restart `npm run dev`. Live keys (`rzp_live_…`) are refused on purpose.
+
+### 2. Webhooks on your computer
+Razorpay must reach your local server, so open a public tunnel to port 3000 (either tool works):
+```
+cloudflared tunnel --url http://localhost:3000
+ngrok http 3000
+```
+Copy the `https://…` address it prints. In the dashboard (Test Mode): **Account & Settings → Webhooks →
+Add New Webhook**:
+- URL: `https://<your-tunnel>/api/webhooks/razorpay`
+- Secret: the same value as `RAZORPAY_WEBHOOK_SECRET`
+- Events: `payment.captured`, `payment.failed`, `order.paid`, `refund.processed`, `refund.failed`
+
+The tunnel address changes each time you start it (unless you set up a named tunnel), so update the webhook URL then.
+Payments still work without the webhook (the browser verify call confirms them); the webhook covers closed tabs,
+failures, late payments and refunds.
+
+### 3. Test payment details (from Razorpay's docs)
+- **Cards that succeed:** Visa 4100 2800 0000 1007, Mastercard 5555 5100 0008 1006, RuPay 6527 6589 0000 1005.
+  Any future expiry, any CVV. On the test bank page, an OTP of 4–10 digits succeeds; fewer than 4 fails.
+- **Cards that fail:** e.g. Visa 4100 2800 0006 0003 (card declined), 4100 2800 0008 0001 (insufficient funds).
+  See https://razorpay.com/docs/payments/payments/test-card-details/
+- **UPI:** `success@razorpay` succeeds, `failure@razorpay` fails.
+  (Razorpay notes that cancelling a UPI payment in test mode counts as success.)
+- **Netbanking / wallets:** pick any; Razorpay shows a page where you choose Success or Failure.
+
+### 4. Where to look
+- Order page: Paid, with the invoice number (`MC/26-27/000001`).
+- Admin › Payment issues: anything that needs a person (wrong amount, unknown order, late payment refunded,
+  failed refund).
+- The dev server log prints the confirmation and refund emails.
 

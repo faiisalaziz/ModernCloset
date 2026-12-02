@@ -408,6 +408,7 @@ model Order {
   refunds          Refund[]
   invoice          Invoice?
   couponRedemption CouponRedemption?
+  paymentIssues    PaymentIssue[]
 
   @@index([userId])
   @@index([email])
@@ -477,15 +478,58 @@ model Payment {
   status            PaymentStatus   @default(CREATED)
   amount            Int // paise
   currency          String          @default("INR")
-  rawPayload        Json?
+  rawPayload        Json? // Razorpay's payment entity, with card/bank details removed
+  // Last failure as reported by Razorpay (the order stays PENDING so the customer can retry).
+  errorCode         String?
+  errorDescription  String?
+  errorSource       String?
+  failedAt          DateTime?
+  capturedAt        DateTime?
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
 
-  order   Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  order   Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
   refunds Refund[]
+  issues  PaymentIssue[]
 
   @@index([orderId])
   @@index([status, createdAt])
+}
+
+// Payments that need a person to look at them: wrong amounts, unknown orders, late payments that
+// had to be refunded, failed refunds. Never deleted; resolvedAt is set once handled.
+enum PaymentIssueKind {
+  AMOUNT_MISMATCH
+  UNKNOWN_ORDER
+  LATE_PAYMENT_REFUNDED
+  REFUND_FAILED
+  CAPTURE_FAILED
+  DUPLICATE_PAYMENT
+}
+
+model PaymentIssue {
+  id                String           @id @default(cuid())
+  kind              PaymentIssueKind
+  orderId           String?
+  paymentId         String?
+  razorpayOrderId   String?
+  razorpayPaymentId String?
+  expectedAmount    Int? // paise
+  receivedAmount    Int? // paise
+  message           String
+  details           Json?
+  resolvedAt        DateTime?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  order   Order?   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  payment Payment? @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  // One open issue per kind and Razorpay payment, so a repeated event doesn't file it twice.
+  @@unique([kind, razorpayPaymentId])
+  @@index([resolvedAt, createdAt])
+  @@index([orderId])
+  @@index([paymentId])
 }
 
 model WebhookEvent {

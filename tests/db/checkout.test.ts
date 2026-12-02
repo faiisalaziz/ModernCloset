@@ -17,7 +17,6 @@ const quoteRoute = await import('../../src/app/api/checkout/quote/route');
 const orderRoute = await import('../../src/app/api/checkout/create-order/route');
 const { CART_COOKIE } = await import('../../src/server/cart/cookie');
 const { findOrderForViewer } = await import('../../src/server/orders/access');
-const { markPaidForDev } = await import('../../src/server/orders/dev-payment');
 const { expireStaleOrders } = await import('../../src/server/orders/release');
 
 const tag = `co-${RUN.toLowerCase()}`;
@@ -422,7 +421,7 @@ describe('who may order', () => {
   });
 });
 
-describe('order page access and the dev payment helper', () => {
+describe('order page access', () => {
   it('guests open their order only with the secret link; owners with their account', async () => {
     const s = new Shopper();
     await s.add((await variant()).id);
@@ -435,32 +434,5 @@ describe('order page access and the dev payment helper', () => {
     const stranger = await createUser({ verified: true });
     expect(await findOrderForViewer(r.orderNumber, { userId: stranger.id, token: null })).toBeNull();
   });
-
-  it('dev "mark paid" turns the reservation into a sale and empties those items from the bag', async () => {
-    const v = await variant({ stock: 5 });
-    const s = new Shopper();
-    await s.add(v.id, 2);
-    const r = okOrder(await s.checkout());
-    const token = new URL(r.url, 'http://x').searchParams.get('t');
-    expect(await markPaidForDev(r.orderNumber, { userId: null, token: null })).toMatchObject({ ok: false, status: 404 });
-    expect(await markPaidForDev(r.orderNumber, { userId: null, token })).toEqual({ ok: true });
-    const o = await orderOf(r.orderNumber);
-    expect(o.status).toBe('PAID');
-    expect(o.paidAt).not.toBeNull();
-    expect(o.statusHistory.map((h) => h.toStatus)).toEqual(['PENDING', 'PAID']);
-    expect(await stockOf(v.id)).toEqual({ stock: 3, reservedStock: 0 });
-    expect(await db.cartItem.count({ where: { variantId: v.id } })).toBe(0);
-    expect(await markPaidForDev(r.orderNumber, { userId: null, token })).toMatchObject({ ok: false, status: 409 });
-  });
-
-  it('dev "mark paid" is refused in production', async () => {
-    const original = process.env.NODE_ENV;
-    vi.stubEnv('NODE_ENV', 'production');
-    try {
-      expect(await markPaidForDev('WEB-2026-000001', { userId: null, token: null })).toMatchObject({ ok: false, status: 404 });
-    } finally {
-      vi.unstubAllEnvs();
-      expect(process.env.NODE_ENV).toBe(original);
-    }
-  });
+  // Paying (and what happens to stock afterwards) is tested in tests/db/payments.test.ts.
 });

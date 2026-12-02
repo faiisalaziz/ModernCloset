@@ -37,7 +37,7 @@ describe('permissions', () => {
 
   it('staff see only their menu items', () => {
     const staffMenu = ADMIN_NAV.filter((i) => can({ role: 'STAFF' }, i.permission)).map((i) => i.label);
-    expect(staffMenu).toEqual(['Dashboard', 'Products', 'Categories', 'Colours', 'Size guides', 'Inventory', 'Orders', 'Returns', 'Customers', 'Reviews']);
+    expect(staffMenu).toEqual(['Dashboard', 'Products', 'Categories', 'Colours', 'Size guides', 'Inventory', 'Orders', 'Payment issues', 'Returns', 'Customers', 'Reviews']);
     // Settings, Pincodes, Coupons and the Audit log stay admin-only.
     expect(staffMenu).not.toContain('Pincodes');
     expect(ADMIN_NAV.filter((i) => can({ role: 'ADMIN' }, i.permission))).toHaveLength(ADMIN_NAV.length);

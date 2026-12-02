@@ -31,6 +31,10 @@ export async function findOrderForViewer(orderNumber: string, viewer: { userId: 
     include: {
       items: { orderBy: { createdAt: 'asc' } },
       statusHistory: { orderBy: { createdAt: 'asc' } },
+      // Only what the customer may see about payments (no raw payloads).
+      payments: { orderBy: { createdAt: 'desc' }, select: { status: true, method: true, errorDescription: true, failedAt: true, capturedAt: true } },
+      refunds: { orderBy: { createdAt: 'desc' }, select: { status: true, amount: true, createdAt: true } },
+      invoice: { select: { invoiceNumber: true, issuedAt: true } },
     },
   });
   if (!order) return null;

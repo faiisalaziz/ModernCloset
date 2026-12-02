@@ -198,8 +198,27 @@ any transition not listed there.
   `releasePendingOrder` (`src/server/orders/release.ts`).
 - Unpaid orders expire after `orders.expiryMinutes`: `/api/cron/expire-orders` (every 15 min, `CRON_SECRET`)
   or `npm run orders:expire`.
-- DEV ONLY: `POST /api/dev/orders/[orderNumber]/mark-paid` (404 in production) turns the reservation into a
-  sale (`stock` and `reservedStock` down, SALE movement) and removes the items from the bag.
+
+## Payments (Razorpay, TEST MODE ONLY)
+
+- Env: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` (server only) and
+  `NEXT_PUBLIC_RAZORPAY_KEY_ID` (= key id, the only one in the browser). `razorpayConfig()` refuses `rzp_live_` keys.
+  Never log secrets; store payments only through `safePayment()` (no card/bank/UPI details).
+- Code in `src/server/payments/`: `razorpay.ts` (fetch wrapper, `setGateway()` for tests), `signature.ts`
+  (timing-safe HMAC hex), `create.ts`, `verify.ts`, `webhook.ts`, `confirm.ts`, `mark-paid.ts`, `refund.ts`,
+  `invoice.ts`, `issues.ts`.
+- An order becomes PAID ONLY via `markOrderPaid` (verify and webhook both call it through `confirmPayment`,
+  which first checks Razorpay order id, INR and amount = Payment.amount = grandTotal). It locks the order row,
+  is idempotent, converts reservedStock into a stock deduction with SALE movements, writes history, creates the
+  invoice (Counter `invoice:<FY>`, `MC/26-27/000001`, max 16 chars) and removes the bought lines from the bag.
+- Verify signs OUR stored razorpayOrderId (`order_id|payment_id`), then fetches the payment from Razorpay.
+- Webhook: raw body + `X-Razorpay-Signature`; idempotent on `x-razorpay-event-id` (`WebhookEvent`); handles
+  payment.captured, order.paid, payment.failed (never overrides a capture), refund.processed, refund.failed.
+- Late payment (order CANCELLED after expiry): taken if every line is still free (CANCELLED → PAID), otherwise
+  a full automatic refund (one Refund row under a Payment-row lock), customer email, `PaymentIssue`.
+- Anything odd (amount/order mismatch, unknown order, failed refund or capture, double payment) goes to
+  `flagPaymentIssue` → Admin › Payment issues. Never mark such payments paid.
+- DB clocks: the local database runs in India time; don't compare app `Date`s with DB-default timestamps.
 - No `loading.tsx` above pages that may `notFound()` (see Storefront); the order page is noindex and
   `referrer: no-referrer` so the guest token never leaks.
 

@@ -333,3 +333,44 @@
     padding: 18px 16px;
   }
 }
+
+/* ---------- Pay (inside the dark "next" panel) ---------- */
+.pay {
+  display: grid;
+  gap: 10px;
+}
+.payButton {
+  justify-content: center;
+  justify-self: start;
+  min-height: 54px;
+  padding: 0 32px;
+  font-size: 16px;
+}
+.payButton:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.payNote {
+  margin: 0;
+  font-size: 13px;
+  color: rgb(244 243 239 / 0.75);
+}
+.next .payBad,
+.payBad {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fde8e6;
+  color: #8a1c12;
+  font-size: 14px;
+}
+.next .payOk,
+.payOk {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #e6f4ea;
+  color: #146c2e;
+  font-size: 14px;
+  font-weight: 600;
+}

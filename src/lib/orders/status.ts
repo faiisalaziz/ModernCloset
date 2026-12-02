@@ -14,7 +14,9 @@ export const ALLOWED_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = 
   RETURNED: ['REFUNDED'],
   // A failed payment can still be retried and paid.
   FAILED: ['PAID', 'CANCELLED'],
-  CANCELLED: ['REFUNDED'],
+  // PAID only for a late payment: captured after the reservation expired, with the stock still
+  // available (see src/server/payments/mark-paid.ts). Otherwise the payment is refunded.
+  CANCELLED: ['PAID', 'REFUNDED'],
   REFUNDED: [],
 };
 

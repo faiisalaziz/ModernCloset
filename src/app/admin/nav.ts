@@ -28,6 +28,7 @@ export const ADMIN_NAV: NavItem[] = [
   { href: '/admin/size-guides', label: 'Size guides', icon: 'sizeGuides', permission: 'categories.manage' },
   { href: '/admin/inventory', label: 'Inventory', icon: 'inventory', permission: 'inventory.manage' },
   { href: '/admin/orders', label: 'Orders', icon: 'orders', permission: 'orders.manage' },
+  { href: '/admin/payment-issues', label: 'Payment issues', icon: 'orders', permission: 'orders.manage' },
   { href: '/admin/returns', label: 'Returns', icon: 'returns', permission: 'returns.manage' },
   { href: '/admin/customers', label: 'Customers', icon: 'customers', permission: 'customers.view' },
   { href: '/admin/coupons', label: 'Coupons', icon: 'coupons', permission: 'coupons.manage' },
