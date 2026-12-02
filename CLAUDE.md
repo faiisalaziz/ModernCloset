@@ -85,7 +85,22 @@ any transition not listed there.
 - GST: `src/server/tax/gst.ts`. Apparel GST depends on the price per piece **after discount**
   (setting `gst.slabs`, default 5% up to ₹2,500, 18% above). Never hard-code a GST rate;
   a product's `gstRateOverride` wins over the slabs.
-- First admin: `npm run create-admin -- email@example.com [--staff]` (prints a set-password link).
+- First admin: `npm run create-admin` (prompts, or ADMIN_EMAIL/ADMIN_NAME/ADMIN_PASSWORD; see README).
+
+## Admin portal
+
+- Permissions: `src/lib/permissions.ts` (`can(user, permission)`). ADMIN has all; STAFF has
+  products, categories, inventory, orders, returns, reviews, customers.view. Add new permissions
+  there, never check `role === 'ADMIN'` directly.
+- **Every** admin page, route handler and server action starts with
+  `requirePermission('<perm>')` (pages: `{ redirect: true }`). The layout gate is not enough.
+- Menu: `src/app/admin/nav.ts` (items are hidden without permission; the page still checks).
+- Every admin change writes `logAudit({ actor, action, entity, entityId, before, after, tx })`
+  from `src/server/audit.ts`, inside the same transaction as the change when there is one.
+  Secret-looking fields are redacted automatically.
+- Reusable UI in `src/components/admin/`: `DataTable` (URL-driven sort/search/pages, server
+  rendered), `ConfirmDialog`, `ToastProvider`/`useToast`, form `Fields`, `EmptyState`.
+  Preview them at `/admin/ui-kit`.
 
 ## Tests
 

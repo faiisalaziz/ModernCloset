@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 import { auth } from '@/auth';
 import { db } from '@/lib/db';
 import type { Role } from '@/generated/prisma/client';
+import { can, type Permission } from '@/lib/permissions';
 
 export class AuthRequiredError extends Error {
   status = 401 as const;
@@ -88,6 +89,27 @@ export async function requireVerifiedUser(opts: GuardOptions = {}): Promise<Curr
 }
 
 export const STAFF_ROLES = ['STAFF', 'ADMIN'] as const satisfies readonly Role[];
+
+/**
+ * Admin gate: the user must be logged in, allowed into the admin portal, and hold
+ * `permission`. Call it at the top of EVERY admin page, route handler and server action
+ * (the admin layout alone isn't enough: Next.js doesn't re-run layouts on navigation).
+ *
+ * With `{ redirect: true }` (pages): logged out → /login, customers → home,
+ * staff missing the permission → /admin/forbidden. Otherwise it throws (401/403).
+ */
+export async function requirePermission(permission: Permission, opts: GuardOptions = {}): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user) {
+    if (opts.redirect) redirect('/login?callbackUrl=/admin');
+    throw new AuthRequiredError();
+  }
+  if (!can(user, permission)) {
+    if (opts.redirect) redirect(can(user, 'admin.access') ? '/admin/forbidden' : '/');
+    throw new ForbiddenError();
+  }
+  return user;
+}
 
 /**
  * Wraps a route handler so auth errors become JSON 401/403 responses:

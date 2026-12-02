@@ -1,0 +1,32 @@
+import type { Permission } from '@/lib/permissions';
+
+export type NavIcon =
+  | 'dashboard'
+  | 'products'
+  | 'categories'
+  | 'inventory'
+  | 'orders'
+  | 'returns'
+  | 'customers'
+  | 'coupons'
+  | 'reviews'
+  | 'settings'
+  | 'audit';
+
+export type NavItem = { href: string; label: string; icon: NavIcon; permission: Permission };
+
+// Sidebar order. Each item only shows for users who hold its permission
+// (and each page checks the same permission on the server).
+export const ADMIN_NAV: NavItem[] = [
+  { href: '/admin', label: 'Dashboard', icon: 'dashboard', permission: 'dashboard.view' },
+  { href: '/admin/products', label: 'Products', icon: 'products', permission: 'products.manage' },
+  { href: '/admin/categories', label: 'Categories', icon: 'categories', permission: 'categories.manage' },
+  { href: '/admin/inventory', label: 'Inventory', icon: 'inventory', permission: 'inventory.manage' },
+  { href: '/admin/orders', label: 'Orders', icon: 'orders', permission: 'orders.manage' },
+  { href: '/admin/returns', label: 'Returns', icon: 'returns', permission: 'returns.manage' },
+  { href: '/admin/customers', label: 'Customers', icon: 'customers', permission: 'customers.view' },
+  { href: '/admin/coupons', label: 'Coupons', icon: 'coupons', permission: 'coupons.manage' },
+  { href: '/admin/reviews', label: 'Reviews', icon: 'reviews', permission: 'reviews.manage' },
+  { href: '/admin/settings', label: 'Settings', icon: 'settings', permission: 'settings.manage' },
+  { href: '/admin/audit-log', label: 'Audit log', icon: 'audit', permission: 'audit.view' },
+];

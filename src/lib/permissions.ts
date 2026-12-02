@@ -1,0 +1,51 @@
+// Who can do what in the admin portal. One table, used by both the menu (to hide
+// links) and the server (to refuse requests). Hiding a link is never the protection;
+// the server check is.
+import type { Role } from '@/generated/prisma/client';
+
+export const PERMISSIONS = [
+  'admin.access', // open /admin at all
+  'dashboard.view',
+  'products.manage',
+  'categories.manage',
+  'inventory.manage',
+  'orders.manage',
+  'returns.manage', // approve / track returns (refunding money is refunds.issue)
+  'reviews.manage',
+  'customers.view',
+  'customers.export', // export customers' personal data
+  'coupons.manage',
+  'settings.manage',
+  'staff.manage',
+  'refunds.issue',
+  'audit.view',
+] as const;
+
+export type Permission = (typeof PERMISSIONS)[number];
+
+const STAFF: readonly Permission[] = [
+  'admin.access',
+  'dashboard.view',
+  'products.manage',
+  'categories.manage',
+  'inventory.manage',
+  'orders.manage',
+  'returns.manage',
+  'reviews.manage',
+  'customers.view',
+];
+
+const ROLE_PERMISSIONS: Record<Role, ReadonlySet<Permission>> = {
+  ADMIN: new Set(PERMISSIONS), // everything
+  STAFF: new Set(STAFF),
+  CUSTOMER: new Set(),
+};
+
+export function permissionsFor(role: Role): ReadonlySet<Permission> {
+  return ROLE_PERMISSIONS[role] ?? new Set();
+}
+
+/** True when this user's role grants the permission. Safe with null (logged out). */
+export function can(user: { role: Role } | null | undefined, permission: Permission): boolean {
+  return !!user && permissionsFor(user.role).has(permission);
+}

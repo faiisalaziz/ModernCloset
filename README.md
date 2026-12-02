@@ -1,0 +1,69 @@
+# Modern Closet
+
+Online store for Modern Closet (men's fashion, India). Next.js 16 + TypeScript, PostgreSQL (Neon) with Prisma 7, Auth.js v5.
+Project rules for contributors (and Claude) are in [CLAUDE.md](CLAUDE.md).
+
+## First-time setup
+
+1. **Install** (Node 20+):
+   ```powershell
+   npm install
+   ```
+2. **Environment:** copy `.env.example` to `.env` and fill it in:
+   - `DATABASE_URL`: Neon pooled connection (host contains `-pooler`)
+   - `DIRECT_URL`: Neon direct connection (pooling off), used for migrations
+   - `TEST_DATABASE_URL`: a separate Neon branch (e.g. `test`), pooling off, used only by tests
+   - `AUTH_SECRET`: generate with `npx auth secret`
+   - `APP_URL`: `http://localhost:3000` locally, your domain in production
+   - `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET`: optional, enables "Continue with Google"
+3. **Create the database tables and default settings:**
+   ```powershell
+   npm run db:migrate
+   ```
+   ```powershell
+   npm run db:seed
+   ```
+4. **Create the first admin** (see below), then start the site:
+   ```powershell
+   npm run dev
+   ```
+   Open http://localhost:3000, and http://localhost:3000/admin for the admin portal.
+
+## Creating admins and staff
+
+```powershell
+npm run create-admin
+```
+
+It asks for the email, an optional name and a password (hidden while you type).
+Leave the password empty to get a one-time "set your password" link instead (valid 1 hour).
+
+- Pass the email directly: `npm run create-admin -- you@example.com`
+- Add a staff member instead of an admin: `npm run create-admin -- helper@example.com --staff`
+- No terminal (e.g. on a server)? Set `ADMIN_EMAIL`, `ADMIN_NAME` and `ADMIN_PASSWORD` as environment
+  variables and run the same command. **Remove `ADMIN_PASSWORD` afterwards.**
+
+Running it for an existing account promotes that account (and unblocks it). Every run is recorded in the audit log.
+
+| Role | Can do |
+|---|---|
+| ADMIN | Everything |
+| STAFF | Dashboard, products, categories, inventory, orders, returns, reviews, view customers. **Not** settings, coupons, refunds, customer data export, staff management or the audit log. |
+
+The full map is in `src/lib/permissions.ts`.
+
+## Everyday commands
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the site at http://localhost:3000 |
+| `npm run build` / `npm start` | Production build / run it |
+| `npm run lint` · `npm run typecheck` | Code checks |
+| `npm test` | All tests (unit + database) |
+| `npm run test:unit` | Tests that need no database |
+| `npm run db:migrate` | Apply / create database migrations |
+| `npm run db:seed` | Add any missing default settings (never overwrites) |
+| `npm run db:studio` | Browse the database in your browser |
+| `npm run db:reset` | **Wipes** the dev database and re-applies everything |
+
+In development, emails (verification, password reset) are printed in the terminal running `npm run dev`.

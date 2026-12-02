@@ -301,6 +301,7 @@
 @media (max-width: 860px) {
   .shell {
     grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr; /* keep the brand bar compact */
   }
 
   .brand {
