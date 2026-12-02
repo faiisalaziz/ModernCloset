@@ -26,7 +26,7 @@ const verifyRoute = await import('../../src/app/api/payments/verify/route');
 const webhookRoute = await import('../../src/app/api/webhooks/razorpay/route');
 const { CART_COOKIE } = await import('../../src/server/cart/cookie');
 const { markOrderPaid } = await import('../../src/server/payments/mark-paid');
-const { expireStaleOrders } = await import('../../src/server/orders/release');
+const { expireUnpaidOrders } = await import('../../src/server/jobs/expire');
 
 const RUN = randomUUID().slice(0, 8);
 const tag = `pay-${RUN}`;
@@ -52,6 +52,9 @@ const fakeGateway: PaymentGateway = {
     const p = fake.payments.get(id);
     if (!p) throw new GatewayError('The id provided does not exist', 400);
     return p;
+  },
+  async fetchOrderPayments(orderId) {
+    return [...fake.payments.values()].filter((p) => p.order_id === orderId);
   },
   async capturePayment(id) {
     const p = fake.payments.get(id)!;
@@ -415,7 +418,7 @@ describe('late payments', () => {
   it('captured after expiry with stock still free: re-reserved and paid', async () => {
     const { v, order, razorpayOrderId } = await pendingPayment(5, 2);
     await db.order.update({ where: { id: order.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
-    await expireStaleOrders();
+    await expireUnpaidOrders();
     expect(await stockOf(v.id)).toEqual({ stock: 5, reservedStock: 0 });
     expect((await orderNow(order.id)).status).toBe('CANCELLED');
 
@@ -431,7 +434,7 @@ describe('late payments', () => {
   it('captured after expiry with the stock gone: full refund, customer told, order refunded when Razorpay confirms', async () => {
     const { v, s, order, razorpayOrderId } = await pendingPayment(1);
     await db.order.update({ where: { id: order.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
-    await expireStaleOrders();
+    await expireUnpaidOrders();
     await db.productVariant.update({ where: { id: v.id }, data: { reservedStock: 1 } }); // someone else took the last one
 
     const p = razorpayPays(razorpayOrderId);
@@ -462,7 +465,7 @@ describe('late payments', () => {
   it('a refund that fails is flagged for the admin', async () => {
     const { v, order, razorpayOrderId } = await pendingPayment(1);
     await db.order.update({ where: { id: order.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
-    await expireStaleOrders();
+    await expireUnpaidOrders();
     await db.productVariant.update({ where: { id: v.id }, data: { stock: 0 } });
     fake.refundFails = true;
     const p = razorpayPays(razorpayOrderId);
@@ -475,7 +478,7 @@ describe('late payments', () => {
   it('a refund.processed that arrives before our refund call saved its id still matches', async () => {
     const { v, order, razorpayOrderId } = await pendingPayment(1);
     await db.order.update({ where: { id: order.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
-    await expireStaleOrders();
+    await expireUnpaidOrders();
     await db.productVariant.update({ where: { id: v.id }, data: { stock: 0 } });
     const p = razorpayPays(razorpayOrderId);
     const row = await db.payment.findFirstOrThrow({ where: { razorpayOrderId } });

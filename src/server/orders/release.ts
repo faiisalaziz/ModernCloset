@@ -2,7 +2,6 @@
 // starts a new checkout. Always inside a transaction, together with the status change.
 
 import type { Prisma } from '@/generated/prisma/client';
-import { db } from '@/lib/db';
 import { changeOrderStatus } from './transitions';
 
 type Tx = Prisma.TransactionClient;
@@ -36,12 +35,4 @@ export async function releaseExpiredFor(tx: Tx, variantIds: string[], now = new 
   return n;
 }
 
-/** The scheduled job: release every expired PENDING order, one transaction each. */
-export async function expireStaleOrders(now = new Date(), limit = 500): Promise<number> {
-  const expired = await db.order.findMany({ where: { status: 'PENDING', expiresAt: { lte: now } }, select: { id: true }, take: limit, orderBy: { expiresAt: 'asc' } });
-  let n = 0;
-  for (const o of expired) {
-    if (await db.$transaction((tx) => releasePendingOrder(tx, o.id, EXPIRED_NOTE))) n++;
-  }
-  return n;
-}
+// The scheduled expiry job (which asks Razorpay first) is src/server/jobs/expire.ts.

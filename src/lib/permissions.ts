@@ -19,6 +19,7 @@ export const PERMISSIONS = [
   'staff.manage',
   'refunds.issue',
   'audit.view',
+  'jobs.manage', // see background jobs and run them now (ADMIN only)
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];

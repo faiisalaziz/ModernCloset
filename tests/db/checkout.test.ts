@@ -17,7 +17,7 @@ const quoteRoute = await import('../../src/app/api/checkout/quote/route');
 const orderRoute = await import('../../src/app/api/checkout/create-order/route');
 const { CART_COOKIE } = await import('../../src/server/cart/cookie');
 const { findOrderForViewer } = await import('../../src/server/orders/access');
-const { expireStaleOrders } = await import('../../src/server/orders/release');
+const { expireUnpaidOrders } = await import('../../src/server/jobs/expire');
 
 const tag = `co-${RUN.toLowerCase()}`;
 const PIN_KA = '560001'; // Karnataka, same state as the business → CGST + SGST
@@ -379,7 +379,7 @@ describe('price changes and expiry', () => {
     await s.add(v.id, 2);
     const o = okOrder(await s.checkout());
     await db.order.update({ where: { orderNumber: o.orderNumber }, data: { expiresAt: new Date(Date.now() - 1000) } });
-    expect(await expireStaleOrders()).toBeGreaterThanOrEqual(1);
+    expect((await expireUnpaidOrders()).expired).toBeGreaterThanOrEqual(1);
     expect(await stockOf(v.id)).toEqual({ stock: 4, reservedStock: 0 });
     const moves = await db.stockMovement.findMany({ where: { refId: (await orderOf(o.orderNumber)).id }, orderBy: { createdAt: 'asc' } });
     expect(moves.map((m) => [m.reason, m.change])).toEqual([

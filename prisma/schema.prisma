@@ -505,6 +505,7 @@ enum PaymentIssueKind {
   REFUND_FAILED
   CAPTURE_FAILED
   DUPLICATE_PAYMENT
+  RECONCILE_MISMATCH
 }
 
 model PaymentIssue {
@@ -530,6 +531,28 @@ model PaymentIssue {
   @@index([resolvedAt, createdAt])
   @@index([orderId])
   @@index([paymentId])
+}
+
+// One row per background job run (expire orders, reconcile, housekeeping), for Admin › Jobs.
+enum JobTrigger {
+  CRON
+  MANUAL
+  SCRIPT
+}
+
+model JobRun {
+  id         String     @id @default(cuid())
+  job        String // "expire-orders" | "reconcile" | "housekeeping"
+  trigger    JobTrigger
+  startedAt  DateTime   @default(now())
+  finishedAt DateTime?
+  ok         Boolean?
+  counts     Json? // records touched, e.g. { expired: 3, paid: 1 }
+  error      String?
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  @@index([job, startedAt])
 }
 
 model WebhookEvent {

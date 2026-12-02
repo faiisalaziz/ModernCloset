@@ -36,4 +36,5 @@ export const ADMIN_NAV: NavItem[] = [
   { href: '/admin/settings', label: 'Settings', icon: 'settings', permission: 'settings.manage' },
   { href: '/admin/pincodes', label: 'Pincodes', icon: 'pincodes', permission: 'settings.manage' },
   { href: '/admin/audit-log', label: 'Audit log', icon: 'audit', permission: 'audit.view' },
+  { href: '/admin/jobs', label: 'Jobs', icon: 'settings', permission: 'jobs.manage' },
 ];

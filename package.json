@@ -20,8 +20,9 @@
     "test:unit": "vitest run --project unit",
     "test:db": "vitest run --project db",
     "db:local": "tsx scripts/local-db.ts",
-    "carts:cleanup": "tsx scripts/cleanup-carts.ts",
-    "orders:expire": "tsx scripts/expire-orders.ts"
+    "job:expire-orders": "tsx scripts/run-job.ts expire-orders",
+    "job:reconcile": "tsx scripts/run-job.ts reconcile",
+    "job:housekeeping": "tsx scripts/run-job.ts housekeeping"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",

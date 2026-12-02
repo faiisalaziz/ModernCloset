@@ -67,6 +67,8 @@ export class GatewayError extends Error {
 export interface PaymentGateway {
   createOrder(input: { amount: number; currency: 'INR'; receipt: string; notes: Record<string, string> }): Promise<RzpOrder>;
   fetchPayment(paymentId: string): Promise<RzpPayment>;
+  /** Every payment attempt made against a Razorpay order (used by the background jobs). */
+  fetchOrderPayments(razorpayOrderId: string): Promise<RzpPayment[]>;
   capturePayment(paymentId: string, amount: number): Promise<RzpPayment>;
   createRefund(paymentId: string, amount: number, notes: Record<string, string>): Promise<RzpRefund>;
 }
@@ -99,6 +101,7 @@ async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Pr
 const httpGateway: PaymentGateway = {
   createOrder: (input) => call<RzpOrder>('POST', '/orders', input),
   fetchPayment: (id) => call<RzpPayment>('GET', `/payments/${encodeURIComponent(id)}`),
+  fetchOrderPayments: async (id) => (await call<{ items: RzpPayment[] }>('GET', `/orders/${encodeURIComponent(id)}/payments`)).items ?? [],
   capturePayment: (id, amount) => call<RzpPayment>('POST', `/payments/${encodeURIComponent(id)}/capture`, { amount, currency: 'INR' }),
   createRefund: (id, amount, notes) => call<RzpRefund>('POST', `/payments/${encodeURIComponent(id)}/refund`, { amount, notes, speed: 'normal' }),
 };

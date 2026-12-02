@@ -72,8 +72,9 @@ The full map is in `src/lib/permissions.ts`.
 | `npm run db:migrate` | Apply / create database migrations |
 | `npm run db:seed` | Add missing default settings, categories and colours (never overwrites) |
 | `npm run db:studio` | Browse the database in your browser |
-| `npm run orders:expire` | Cancel unpaid orders past their payment window and release their stock (every 15 min on Vercel) |
-| `npm run carts:cleanup` | Delete guest carts untouched for 30 days (runs daily on Vercel via `vercel.json`) |
+| `npm run job:expire-orders` | Expire unpaid orders now (asks Razorpay first) |
+| `npm run job:reconcile` | Reconcile orders with Razorpay now |
+| `npm run job:housekeeping` | Delete old guest carts, expired tokens, old webhook records now |
 | `npm run db:reset` | **Wipes** the dev database and re-applies everything |
 
 In development, emails (verification, password reset) are printed in the terminal running `npm run dev`.
@@ -97,8 +98,7 @@ In development, emails (verification, password reset) are printed in the termina
 - The pincode box checks **Admin › Pincodes**; the delivery estimate uses the `shipping.deliveryDaysMin` / `shipping.deliveryDaysMax` settings (3–7 days by default).
 - Checkout needs **Admin › Settings › Business state** (for CGST/SGST vs IGST) and at least one pincode in
   **Admin › Pincodes**. Unpaid orders hold stock for `orders.expiryMinutes` (default 30).
-- Cart: at most `cart.maxQtyPerItem` (default 5) of one item. Guest carts are kept 30 days. In production set
-  `CRON_SECRET` (a long random string) so the daily cleanup job can run.
+- Cart: at most `cart.maxQtyPerItem` (default 5) of one item. Guest carts are kept 30 days.
 - Set `APP_URL` in `.env` to the real site address in production: canonical links and breadcrumbs use it.
 
 ## Payments: Razorpay test mode
@@ -145,4 +145,26 @@ failures, late payments and refunds.
 - Admin › Payment issues: anything that needs a person (wrong amount, unknown order, late payment refunded,
   failed refund).
 - The dev server log prints the confirmation and refund emails.
+
+## Background jobs
+
+| Job | Schedule | What it does |
+|---|---|---|
+| Expire unpaid orders | every 5 min | Asks Razorpay first; marks paid if a payment went through, otherwise cancels and releases the held stock |
+| Reconcile payments | every 30 min | Fixes orders Razorpay shows as paid that we still have as unpaid; reports paid orders Razorpay doesn't confirm (Admin › Payment issues) |
+| Housekeeping | daily 03:00 IST | Deletes guest carts > 30 days, expired login tokens, processed webhook records > 90 days, old job logs |
+
+All three are safe to run at the same time as each other or as themselves. See runs and press **Run now** in
+**Admin › Jobs** (admins only).
+
+**Set `CRON_SECRET`** in `.env` (and in your host's environment variables) to a long random string:
+```
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+**Scheduling, recommended:** deploy on **Vercel Pro**. `vercel.json` already lists the three jobs and Vercel
+sends the secret automatically. On Vercel **Hobby**, cron jobs run at most once a day, so instead use
+**cron-job.org** (free): create three jobs calling `https://<your-site>/api/cron/expire-orders` (every 5 min),
+`/api/cron/reconcile` (every 30 min) and `/api/cron/housekeeping` (daily), each with the header
+`x-cron-secret: <your CRON_SECRET>`. Remove the `crons` list from `vercel.json` in that case.
 

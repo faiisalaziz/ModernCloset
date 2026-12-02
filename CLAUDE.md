@@ -174,8 +174,7 @@ any transition not listed there.
   first cart request merges the guest cart (sum, capped at free stock and `cart.maxQtyPerItem`).
 - Checkout must be blocked while `cart.canCheckout` is false (unavailable, sold out, price changed, quantity lowered).
 - Browser state: `src/lib/cart/store.ts` (optimistic, rolls back, syncs tabs). UI in `src/components/cart/`.
-- Guest carts older than 30 days: `/api/cron/cart-cleanup` (Bearer `CRON_SECRET`, daily via `vercel.json`) or
-  `npm run carts:cleanup`.
+- Guest carts older than 30 days are deleted by the housekeeping job.
 
 ## Checkout and orders
 
@@ -196,8 +195,7 @@ any transition not listed there.
 - Status changes only through `changeOrderStatus(tx, …)` (`src/server/orders/transitions.ts`), which checks
   `src/lib/orders/status.ts` and writes `OrderStatusHistory`. Releasing a reservation:
   `releasePendingOrder` (`src/server/orders/release.ts`).
-- Unpaid orders expire after `orders.expiryMinutes`: `/api/cron/expire-orders` (every 15 min, `CRON_SECRET`)
-  or `npm run orders:expire`.
+- Unpaid orders expire after `orders.expiryMinutes` (see Background jobs).
 
 ## Payments (Razorpay, TEST MODE ONLY)
 
@@ -221,6 +219,18 @@ any transition not listed there.
 - DB clocks: the local database runs in India time; don't compare app `Date`s with DB-default timestamps.
 - No `loading.tsx` above pages that may `notFound()` (see Storefront); the order page is noindex and
   `referrer: no-referrer` so the guest token never leaks.
+
+## Background jobs
+
+- `src/server/jobs/`: `expire.ts` (every 5 min), `reconcile.ts` (every 30 min), `housekeeping.ts` (daily);
+  `run.ts` (`runJob`, the `JOBS` list, JobRun log, skip if already running); `http.ts` (`cronAuthorized`).
+- Routes `/api/cron/{expire-orders,reconcile,housekeeping}` need `CRON_SECRET` as `Authorization: Bearer …`
+  (Vercel Cron) or `x-cron-secret: …`. Schedule in `vercel.json`. CLI: `npm run job:<name>`.
+- Every job must be idempotent and safe when runs overlap: guarded status changes, `FOR UPDATE SKIP LOCKED`.
+  Expiry asks Razorpay first (`fetchOrderPayments`) and marks paid instead of releasing when a payment exists.
+- Admin › Jobs (`jobs.manage`, ADMIN only) shows runs and has "Run now" (audited).
+- Compare app `Date`s only with columns the app writes (expiresAt, paidAt, capturedAt, startedAt…), not with
+  DB-default timestamps; for DB-written times (RateLimit.windowStart) compare in SQL with `now()`.
 
 ## Auth
 
