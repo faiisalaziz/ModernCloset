@@ -29,6 +29,14 @@ export const SETTING_SCHEMAS = {
   /** Business's state, used to decide CGST+SGST (same state) vs IGST (other state). */
   'business.state': z.string(),
   'invoice.prefix': z.string().min(1).max(10),
+  /** Size lists offered in the variant builder (more can be typed per product). */
+  'catalog.sizeGroups': z
+    .array(z.object({ name: z.string().min(1).max(40), sizes: z.array(z.string().trim().min(1).max(12)).min(1).max(40) }))
+    .min(1),
+  /** First part of generated SKUs: MC-JAC-BLK-M-014. */
+  'catalog.skuBrand': z.string().regex(/^[A-Z0-9]{1,6}$/),
+  /** A variant at or below this stock shows a low-stock warning. */
+  'inventory.lowStockThreshold': z.number().int().min(0).max(10_000),
 } as const;
 
 export type SettingKey = keyof typeof SETTING_SCHEMAS;
@@ -49,6 +57,13 @@ export const DEFAULT_SETTINGS: Settings = {
   'business.address': '',
   'business.state': '',
   'invoice.prefix': 'MC',
+  'catalog.sizeGroups': [
+    { name: 'Tops', sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'] },
+    { name: 'Bottoms (waist)', sizes: ['28', '30', '32', '34', '36', '38', '40'] },
+    { name: 'Accessories', sizes: ['Free Size'] },
+  ],
+  'catalog.skuBrand': 'MC',
+  'inventory.lowStockThreshold': 5,
 };
 
 /** All settings, with defaults for anything missing or invalid. */

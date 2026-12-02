@@ -16,6 +16,7 @@ Project rules for contributors (and Claude) are in [CLAUDE.md](CLAUDE.md).
    - `AUTH_SECRET`: generate with `npx auth secret`
    - `APP_URL`: `http://localhost:3000` locally, your domain in production
    - `AUTH_GOOGLE_ID` / `AUTH_GOOGLE_SECRET`: optional, enables "Continue with Google"
+   - `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET`: product image uploads
 3. **Create the database tables and default settings:**
    ```powershell
    npm run db:migrate
@@ -62,7 +63,7 @@ The full map is in `src/lib/permissions.ts`.
 | `npm test` | All tests (unit + database) |
 | `npm run test:unit` | Tests that need no database |
 | `npm run db:migrate` | Apply / create database migrations |
-| `npm run db:seed` | Add any missing default settings (never overwrites) |
+| `npm run db:seed` | Add missing default settings, categories and colours (never overwrites) |
 | `npm run db:studio` | Browse the database in your browser |
 | `npm run db:reset` | **Wipes** the dev database and re-applies everything |
 

@@ -108,6 +108,24 @@ any transition not listed there.
 - Database tests run only against `TEST_DATABASE_URL` (a separate Neon branch), never the dev
   database. Migrations are applied to it automatically before the tests run.
 
+## Catalogue (products)
+
+- All product/variant/image writes go through `src/server/catalog/products.ts` and `images.ts`;
+  admin server actions (`src/app/admin/products/actions.ts`) only check `products.manage` and parse forms.
+- Shared rules in `src/lib/catalog/` (used by browser and server): `validation.ts` (Zod),
+  `variants.ts` (size × colour matrix), `sku.ts` (BRAND-CAT-COLOR-SIZE-NNN), `publish-rules.ts`,
+  `image-rules.ts`. Money parsing/formatting in `src/lib/money.ts`.
+- Stock edits are applied as a **change** (`increment`), never by overwriting, and every change
+  writes a `StockMovement` in the same transaction.
+- Saves use an `updatedAt` check: a stale form gets a conflict message, never overwrites.
+- Publishing needs ≥1 image, ≥1 active variant and a size guide or `sizeGuideNote`.
+- Products in any order can only be ARCHIVED. Removed variants with stock/history are deactivated.
+- Images: browser uploads to Cloudinary with a server signature (`allowed_formats` jpg/png/webp);
+  `attachImage` re-checks signature, folder, format and ≤5 MB with Cloudinary before saving.
+  Copies share Cloudinary files; files are destroyed only when no ProductImage uses them.
+- After catalogue changes call `revalidateCatalog(slugs)`; storefront queries should use the
+  `catalog` and `product:<slug>` cache tags.
+
 ## Auth
 
 - Auth.js v5 (`src/auth.ts`): email + password, and Google when `AUTH_GOOGLE_ID/SECRET` are set.

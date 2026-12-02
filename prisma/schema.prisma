@@ -221,18 +221,28 @@ model Product {
   seoTitle         String?
   seoDescription   String?
   launchAt         DateTime?
+  // Publishing needs a size guide OR a note saying none applies (e.g. "One size").
+  sizeGuideId      String?
+  sizeGuideNote    String?
+  // Defaults that pre-fill new variants (paise). CHECK defaultPrice <= defaultMrp.
+  defaultMrp       Int?
+  defaultPrice     Int?
+  // The NNN in SKUs (MC-JAC-BLK-M-014), from Counter "product.sku".
+  skuNumber        Int?          @unique
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
-  category Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  variants ProductVariant[]
-  images   ProductImage[]
-  reviews  Review[]
-  wishlist WishlistItem[]
+  category  Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  sizeGuide SizeGuide?       @relation(fields: [sizeGuideId], references: [id], onDelete: SetNull)
+  variants  ProductVariant[]
+  images    ProductImage[]
+  reviews   Review[]
+  wishlist  WishlistItem[]
 
   @@index([categoryId])
   @@index([status, launchAt])
   @@index([createdAt])
+  @@index([sizeGuideId])
 }
 
 model Color {
@@ -280,7 +290,12 @@ model ProductImage {
   url       String
   publicId  String? // image host's ID, used to delete the file
   alt       String?
-  position  Int      @default(0)
+  position  Int      @default(0) // 0 = cover image
+  // As confirmed by Cloudinary when the image was attached.
+  width     Int?
+  height    Int?
+  bytes     Int?
+  format    String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -300,6 +315,7 @@ model SizeGuide {
   updatedAt  DateTime @updatedAt
 
   category Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  products Product[]
 
   @@index([categoryId])
 }

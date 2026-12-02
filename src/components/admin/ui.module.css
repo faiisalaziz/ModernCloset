@@ -291,10 +291,15 @@ textarea.control {
   font: 800 24px var(--serif);
 }
 
-.dialogBody p {
+.dialogBody p,
+.dialogText {
   margin: 0;
   color: var(--mute);
   line-height: 1.5;
+}
+
+.dialogText ul {
+  margin: 8px 0 0;
 }
 
 .dialogActions {
