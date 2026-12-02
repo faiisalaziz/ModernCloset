@@ -142,9 +142,32 @@ export async function mergeGuestCart(userId: string, token: string): Promise<voi
 }
 
 /** Lowers quantities that stock can no longer cover, then builds the view. */
+/**
+ * Stock held by this bag's own unpaid order counts as available to this bag: the shopper going
+ * back to their bag (or to checkout) mustn't see their own reservation as "sold out".
+ */
+async function withOwnReservations(cartId: string, rows: CartRow[], now: Date): Promise<CartRow[]> {
+  const own = await db.orderItem.groupBy({
+    by: ['variantId'],
+    where: { order: { sourceCartId: cartId, status: 'PENDING', expiresAt: { gt: now } } },
+    _sum: { quantity: true },
+  });
+  if (own.length === 0) return rows;
+  const held = new Map(own.map((o) => [o.variantId, o._sum.quantity ?? 0]));
+  return rows.map((r) => {
+    const h = held.get(r.variant.id) ?? 0;
+    return h ? { ...r, variant: { ...r.variant, reservedStock: Math.max(0, r.variant.reservedStock - h) } } : r;
+  });
+}
+
+async function loadRows(cartId: string, rules: CartRules): Promise<CartRow[]> {
+  const rows = (await db.cartItem.findMany({ where: { cartId }, select: rowSelect, orderBy: { createdAt: 'asc' } })) as CartRow[];
+  return withOwnReservations(cartId, rows, rules.now);
+}
+
 async function viewOf(cartId: string | null, rules: CartRules): Promise<CartView> {
   if (!cartId) return { ...EMPTY_CART, ...rulesSummary(rules) };
-  let rows = (await db.cartItem.findMany({ where: { cartId }, select: rowSelect, orderBy: { createdAt: 'asc' } })) as CartRow[];
+  let rows = await loadRows(cartId, rules);
 
   const adjust = plannedAdjustments(rows, rules);
   if (adjust.length) {
@@ -155,7 +178,7 @@ async function viewOf(cartId: string | null, rules: CartRules): Promise<CartView
                        WHERE "id" = ${a.id} AND "quantity" = ${a.from}`,
       ),
     );
-    rows = (await db.cartItem.findMany({ where: { cartId }, select: rowSelect, orderBy: { createdAt: 'asc' } })) as CartRow[];
+    rows = await loadRows(cartId, rules);
   }
   return buildCartView(rows, rules);
 }
@@ -309,4 +332,9 @@ export async function acknowledgeChanges(owner: CartOwner): Promise<CartResult> 
     },
     { create: false, missingOk: true },
   );
+}
+
+/** The owner's cart id after any guest-cart merge (for checkout). */
+export async function ownerCartId(owner: CartOwner): Promise<string | null> {
+  return findCartId(db, owner);
 }

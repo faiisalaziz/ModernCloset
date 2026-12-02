@@ -177,6 +177,32 @@ any transition not listed there.
 - Guest carts older than 30 days: `/api/cron/cart-cleanup` (Bearer `CRON_SECRET`, daily via `vercel.json`) or
   `npm run carts:cleanup`.
 
+## Checkout and orders
+
+- `/checkout` → `POST /api/checkout/quote` (totals for the page) and `POST /api/checkout/create-order`.
+  Logic in `src/server/checkout/checkout.ts`; pure pricing (shipping order, GST per unit, CGST+SGST vs IGST,
+  fingerprint) in `src/server/checkout/pricing.ts`; form rules in `src/lib/checkout/validation.ts`.
+- Shipping: pincode's own charge, else free above `shipping.freeAbovePaise`, else the flat fee.
+  GST rate: product `gstRateOverride`, else the slab for the price per piece. Business state (setting
+  `business.state`) = shipping state → CGST + SGST (CGST rounded down), else IGST. Checkout refuses until
+  `business.state` is set.
+- create-order runs ONE transaction: lock the cart row, lock variant rows `FOR UPDATE` in id order, release
+  expired reservations, re-price, compare with the shopper's quote fingerprint (409 PRICE_CHANGED → confirm),
+  reuse an unexpired PENDING order for the same bag + details, release older PENDING orders of the bag,
+  check free stock, `reservedStock += qty`, order number from Counter `order:<year>`, order + items with
+  snapshots and tax parts, RESERVE movements (they record the change to reservedStock), first status row.
+- Idempotency: `Order.idempotencyKey` (unique). Guests see their order via `/order/<n>?t=<token>`; the token
+  is an HMAC of the order id with `AUTH_SECRET` (stable per order); only its SHA-256 is stored.
+- Status changes only through `changeOrderStatus(tx, …)` (`src/server/orders/transitions.ts`), which checks
+  `src/lib/orders/status.ts` and writes `OrderStatusHistory`. Releasing a reservation:
+  `releasePendingOrder` (`src/server/orders/release.ts`).
+- Unpaid orders expire after `orders.expiryMinutes`: `/api/cron/expire-orders` (every 15 min, `CRON_SECRET`)
+  or `npm run orders:expire`.
+- DEV ONLY: `POST /api/dev/orders/[orderNumber]/mark-paid` (404 in production) turns the reservation into a
+  sale (`stock` and `reservedStock` down, SALE movement) and removes the items from the bag.
+- No `loading.tsx` above pages that may `notFound()` (see Storefront); the order page is noindex and
+  `referrer: no-referrer` so the guest token never leaks.
+
 ## Auth
 
 - Auth.js v5 (`src/auth.ts`): email + password, and Google when `AUTH_GOOGLE_ID/SECRET` are set.
@@ -187,7 +213,8 @@ any transition not listed there.
   Route handlers: wrap in `withApiAuth(...)` for JSON 401/403. Pages: pass `{ redirect: true }`.
 - `src/proxy.ts` (Next 16 middleware) only checks that someone is logged in for `/account`, `/admin`,
   `/api/admin`. It never checks roles (the cookie role can be stale); pages and APIs do, from the DB.
-- Placing an order requires `requireVerifiedUser()`. Browsing and logging in don't.
+- Placing an order: guests may check out (email + phone, no account). Logged-in users must have a verified
+  email; blocked accounts are refused (also as a guest with their email). Browsing and logging in need nothing.
 - Password change/reset bumps `User.sessionVersion`, which logs out every session.
 - Auth logic lives in `src/server/auth/service.ts` (framework-free, tested); server actions in
   `src/app/(auth)/actions.ts` only parse forms and call it.

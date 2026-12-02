@@ -339,17 +339,17 @@ model Cart {
 }
 
 model CartItem {
-  id        String   @id @default(cuid())
-  cartId    String
-  variantId String
-  quantity  Int // CHECK > 0
+  id           String   @id @default(cuid())
+  cartId       String
+  variantId    String
+  quantity     Int // CHECK > 0
   // Prices are always read fresh from ProductVariant for totals. priceSeen is only the price the
   // shopper last saw (paise, CHECK >= 0), to tell them "price changed"; it is never charged.
   priceSeen    Int
   // Old quantity when the server lowered it because stock fell; cleared once the shopper confirms.
   adjustedFrom Int?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   cart    Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
   variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
@@ -361,32 +361,45 @@ model CartItem {
 // ───────────────────────── Orders ─────────────────────────
 
 model Order {
-  id              String        @id @default(cuid())
-  orderNumber     String        @unique // WEB-2026-000001
-  userId          String? // null for guest checkout
-  email           String
-  phone           String
-  status          OrderStatus   @default(PENDING)
-  paymentMethod   PaymentMethod @default(ONLINE)
-  subtotal        Int // paise
-  discountTotal   Int           @default(0)
-  shippingTotal   Int           @default(0)
-  taxTotal        Int           @default(0)
-  grandTotal      Int
-  couponCode      String?
-  shippingAddress Json // snapshot of the address at checkout
-  billingAddress  Json // snapshot
-  courierName     String?
-  trackingNumber  String?
-  placedAt        DateTime      @default(now())
-  paidAt          DateTime?
-  shippedAt       DateTime?
-  deliveredAt     DateTime?
-  cancelledAt     DateTime?
-  expiresAt       DateTime? // unpaid orders release their stock after this
-  notes           String?
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  id               String        @id @default(cuid())
+  orderNumber      String        @unique // WEB-2026-000001
+  userId           String? // null for guest checkout
+  email            String
+  phone            String
+  status           OrderStatus   @default(PENDING)
+  paymentMethod    PaymentMethod @default(ONLINE)
+  subtotal         Int // paise
+  discountTotal    Int           @default(0)
+  shippingTotal    Int           @default(0)
+  taxTotal         Int           @default(0)
+  grandTotal       Int
+  couponCode       String?
+  shippingAddress  Json // snapshot of the address at checkout
+  billingAddress   Json // snapshot
+  courierName      String?
+  trackingNumber   String?
+  placedAt         DateTime      @default(now())
+  paidAt           DateTime?
+  shippedAt        DateTime?
+  deliveredAt      DateTime?
+  cancelledAt      DateTime?
+  expiresAt        DateTime? // unpaid orders release their stock after this
+  notes            String?
+  // Tax breakdown (paise). CHECK cgstTotal + sgstTotal + igstTotal = taxTotal.
+  pricesIncludeGst Boolean       @default(true)
+  placeOfSupply    String? // shipping state; same as business state → CGST + SGST, else IGST
+  taxableTotal     Int           @default(0)
+  cgstTotal        Int           @default(0)
+  sgstTotal        Int           @default(0)
+  igstTotal        Int           @default(0)
+  // Checkout safety: one order per checkout attempt, and reuse of an unpaid order for the same bag.
+  idempotencyKey   String?       @unique
+  cartFingerprint  String? // hash of the lines, prices, contact and address the order was built from
+  sourceCartId     String? // the bag it came from (no FK: carts are cleaned up)
+  // Guests open their order with a secret link; only the SHA-256 of its token is stored.
+  guestAccessHash  String?       @unique
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
   user             User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
   items            OrderItem[]
@@ -401,25 +414,31 @@ model Order {
   @@index([status, createdAt])
   @@index([createdAt])
   @@index([status, expiresAt])
+  @@index([sourceCartId, status])
 }
 
 model OrderItem {
-  id          String   @id @default(cuid())
-  orderId     String
-  variantId   String
+  id           String   @id @default(cuid())
+  orderId      String
+  variantId    String
   // Snapshots, so the order never changes when the catalogue does.
-  productName String
-  sku         String
-  size        String
-  colorName   String
-  imageUrl    String?
-  unitPrice   Int // paise
-  quantity    Int
-  lineTotal   Int // paise
-  gstRate     Int // basis points
-  gstAmount   Int // paise
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  productName  String
+  sku          String
+  size         String
+  colorName    String
+  imageUrl     String?
+  mrp          Int      @default(0) // paise, at checkout
+  unitPrice    Int // paise
+  quantity     Int
+  lineTotal    Int // paise
+  gstRate      Int // basis points
+  gstAmount    Int // paise; CHECK = cgstAmount + sgstAmount + igstAmount
+  taxableValue Int      @default(0) // paise, line value before GST
+  cgstAmount   Int      @default(0)
+  sgstAmount   Int      @default(0)
+  igstAmount   Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   order   Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
   variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)

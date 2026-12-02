@@ -2,7 +2,6 @@
 
 /* eslint-disable @next/next/no-img-element -- small thumbnails already resized by Cloudinary */
 import Link from 'next/link';
-import { useState } from 'react';
 import { imageUrl } from '@/lib/catalog/image-rules';
 import { isCloudinaryUrl } from '@/lib/catalog/cloudinary-loader';
 import { cartStore } from '@/lib/cart/store';
@@ -137,7 +136,6 @@ export function CouponBox() {
 
 /** Subtotal, shipping, free-shipping progress, GST note and estimated total. All from the server. */
 export function CartSummary({ cart, coupon = false }: { cart: CartView; coupon?: boolean }) {
-  const [note, setNote] = useState<string | null>(null);
   const pct = cart.freeShippingFrom ? Math.min(100, Math.round((cart.subtotal / cart.freeShippingFrom) * 100)) : 0;
   return (
     <div className={styles.summary}>
@@ -168,20 +166,16 @@ export function CartSummary({ cart, coupon = false }: { cart: CartView; coupon?:
       <p className={styles.note}>
         {cart.pricesIncludeGst ? 'Prices include GST.' : 'GST is added at checkout.'} Shipping may vary by pincode; the final amount is confirmed at checkout.
       </p>
-      <button
-        type="button"
-        className={`btn btn--solid ${styles.checkout}`}
-        disabled={!cart.canCheckout}
-        onClick={() => setNote('Checkout opens in the next update. Your bag is saved.')}
-      >
-        Continue to checkout
-      </button>
-      {!cart.canCheckout && cart.lines.length > 0 && <p className={styles.note}>Sort out the changes above to continue.</p>}
-      {note && (
-        <p className={styles.note} role="status">
-          {note}
-        </p>
+      {cart.canCheckout ? (
+        <Link href="/checkout" className={`btn btn--solid ${styles.checkout}`} onClick={() => cartStore.close()}>
+          Continue to checkout
+        </Link>
+      ) : (
+        <button type="button" className={`btn btn--solid ${styles.checkout}`} disabled>
+          Continue to checkout
+        </button>
       )}
+      {!cart.canCheckout && cart.lines.length > 0 && <p className={styles.note}>Sort out the changes above to continue.</p>}
     </div>
   );
 }

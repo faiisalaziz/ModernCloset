@@ -122,6 +122,8 @@ describe('Order and payment records cannot be deleted', () => {
             lineTotal: 149_900,
             gstRate: 500,
             gstAmount: 7_138,
+            cgstAmount: 3_569,
+            sgstAmount: 3_569,
           },
         },
         payments: { create: { amount: 149_900 } },

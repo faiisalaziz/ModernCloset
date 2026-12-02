@@ -25,7 +25,7 @@ export async function readJson(request: NextRequest): Promise<unknown> {
 }
 
 /** Changes must come from our own pages (blocks other sites posting to the cart with the shopper's cookie). */
-function sameOrigin(request: NextRequest): boolean {
+export function sameOrigin(request: NextRequest): boolean {
   const origin = request.headers.get('origin');
   if (!origin) return request.headers.get('sec-fetch-site') !== 'cross-site';
   try {

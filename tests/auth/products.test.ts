@@ -265,7 +265,7 @@ describe('archive, delete, duplicate', () => {
         grandTotal: 1000,
         shippingAddress: address,
         billingAddress: address,
-        items: { create: { variantId, productName: 'P', sku: 'S', size: 'M', colorName: 'Black', unitPrice: 1000, quantity: 1, lineTotal: 1000, gstRate: 500, gstAmount: 48 } },
+        items: { create: { variantId, productName: 'P', sku: 'S', size: 'M', colorName: 'Black', unitPrice: 1000, quantity: 1, lineTotal: 1000, gstRate: 500, gstAmount: 48, cgstAmount: 24, sgstAmount: 24 } },
       },
     });
   }

@@ -20,6 +20,9 @@ export const LIMITS = {
   stockAlertEmail: (email: string): Limit => ({ key: `stockalert:email:${email}`, max: 10, windowMs: HOUR }),
   cartReadIp: (ip: string): Limit => ({ key: `cart:read:${ip}`, max: 300, windowMs: 5 * MIN }),
   cartWriteIp: (ip: string): Limit => ({ key: `cart:write:${ip}`, max: 60, windowMs: MIN }),
+  quoteIp: (ip: string): Limit => ({ key: `checkout:quote:${ip}`, max: 120, windowMs: 5 * MIN }),
+  orderIp: (ip: string): Limit => ({ key: `checkout:order:${ip}`, max: 20, windowMs: 10 * MIN }),
+  orderEmail: (email: string): Limit => ({ key: `checkout:email:${email}`, max: 10, windowMs: 10 * MIN }),
 };
 
 export class RateLimitError extends Error {

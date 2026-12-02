@@ -1,0 +1,119 @@
+// Prices an order from database values only: lines, shipping, GST (with its CGST/SGST/IGST split)
+// and the grand total. Pure, so every rule is unit-tested. All money in integer paise.
+
+import { createHash } from 'node:crypto';
+import { findState } from '@/lib/india';
+import { gstForLine, gstRateFor, splitGst, type GstSlab } from '@/server/tax/gst';
+
+export type PricingLine = {
+  variantId: string;
+  quantity: number;
+  /** Current price per unit from ProductVariant (never from the browser). */
+  unitPrice: number;
+  gstRateOverride: number | null;
+};
+
+export type PricingRules = {
+  slabs: GstSlab[];
+  defaultRateBps: number;
+  pricesIncludeGst: boolean;
+  businessState: string;
+  flatShippingFee: number;
+  freeShippingFrom: number | null;
+};
+
+export type PricedLine = PricingLine & {
+  lineTotal: number;
+  gstRate: number;
+  gstAmount: number;
+  taxableValue: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
+};
+
+export type OrderPricing = {
+  lines: PricedLine[];
+  subtotal: number;
+  discount: number;
+  shipping: number;
+  taxableTotal: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
+  taxTotal: number;
+  grandTotal: number;
+  intraState: boolean;
+  placeOfSupply: string;
+};
+
+/**
+ * Shipping, in this order: the pincode's own charge (when it has one), then free at or above the
+ * threshold, then the flat fee.
+ */
+export function shippingCharge(subtotal: number, pincodeCharge: number | null, rules: Pick<PricingRules, 'flatShippingFee' | 'freeShippingFrom'>): number {
+  if (subtotal <= 0) return 0;
+  if (pincodeCharge !== null) return pincodeCharge;
+  if (rules.freeShippingFrom !== null && subtotal >= rules.freeShippingFrom) return 0;
+  return rules.flatShippingFee;
+}
+
+/** Same state? Compares official names, so "Orissa" and "Odisha" match. */
+export function sameState(a: string, b: string): boolean {
+  const sa = findState(a);
+  const sb = findState(b);
+  return !!sa && !!sb && sa.code === sb.code;
+}
+
+export function priceOrder(lines: PricingLine[], shipState: string, pincodeCharge: number | null, rules: PricingRules): OrderPricing {
+  const intraState = sameState(rules.businessState, shipState);
+  const priced = lines.map((l): PricedLine => {
+    // The rate depends on the price per piece (after discount; no discounts yet).
+    let gstRate: number;
+    try {
+      gstRate = gstRateFor(l.unitPrice, { slabs: rules.slabs, pricesIncludeGst: rules.pricesIncludeGst }, l.gstRateOverride);
+    } catch {
+      gstRate = l.gstRateOverride ?? rules.defaultRateBps;
+    }
+    const lineTotal = l.unitPrice * l.quantity;
+    const g = gstForLine(lineTotal, gstRate, rules.pricesIncludeGst);
+    return { ...l, lineTotal, gstRate, gstAmount: g.gstAmount, taxableValue: g.taxableValue, ...splitGst(g.gstAmount, intraState) };
+  });
+
+  const sum = (f: (l: PricedLine) => number) => priced.reduce((s, l) => s + f(l), 0);
+  const subtotal = sum((l) => l.lineTotal);
+  const taxTotal = sum((l) => l.gstAmount);
+  const shipping = shippingCharge(subtotal, pincodeCharge, rules);
+  const discount = 0; // coupons come later
+  return {
+    lines: priced,
+    subtotal,
+    discount,
+    shipping,
+    taxableTotal: sum((l) => l.taxableValue),
+    cgst: sum((l) => l.cgst),
+    sgst: sum((l) => l.sgst),
+    igst: sum((l) => l.igst),
+    taxTotal,
+    // Inclusive prices already contain the GST; exclusive prices have it added.
+    grandTotal: subtotal - discount + shipping + (rules.pricesIncludeGst ? 0 : taxTotal),
+    intraState,
+    placeOfSupply: findState(shipState)?.name ?? shipState,
+  };
+}
+
+/**
+ * A short fingerprint of what the shopper was shown (lines, prices, shipping, tax, total).
+ * The checkout page sends it back; if the server's fresh calculation differs, the shopper is
+ * asked to confirm the new total. It is only compared, never used as a price.
+ */
+export function pricingFingerprint(p: OrderPricing): string {
+  const data = {
+    l: [...p.lines].sort((a, b) => a.variantId.localeCompare(b.variantId)).map((l) => [l.variantId, l.quantity, l.unitPrice, l.gstAmount]),
+    s: p.shipping,
+    t: p.taxTotal,
+    g: p.grandTotal,
+    i: p.intraState,
+  };
+  return createHash('sha256').update(JSON.stringify(data)).digest('hex');
+}

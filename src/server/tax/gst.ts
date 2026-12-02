@@ -58,3 +58,13 @@ export function gstForLine(lineAmountPaise: number, rateBps: number, pricesInclu
 export function sortSlabs(slabs: GstSlab[]): GstSlab[] {
   return [...slabs].sort((a, b) => (a.upToPaise ?? Infinity) - (b.upToPaise ?? Infinity));
 }
+
+/**
+ * Splits a GST amount for an invoice. Same state as the business (intra-state): half CGST, half SGST
+ * (CGST rounded down, SGST takes the odd paisa so the parts always add up). Other state: all IGST.
+ */
+export function splitGst(gstAmountPaise: number, intraState: boolean) {
+  if (!intraState) return { cgst: 0, sgst: 0, igst: gstAmountPaise };
+  const cgst = Math.floor(gstAmountPaise / 2);
+  return { cgst, sgst: gstAmountPaise - cgst, igst: 0 };
+}
