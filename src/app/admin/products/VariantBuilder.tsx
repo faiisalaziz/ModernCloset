@@ -74,7 +74,8 @@ export function VariantBuilder({ variants, onChange, colors, onColorsChange, siz
   async function addColor() {
     const result = await createColorAction(newColor.name, newColor.hex);
     if (!result.ok) {
-      const message = 'message' in result ? result.message : (Object.values(result.errors ?? {})[0] ?? 'Could not add the colour.');
+      const errors = 'errors' in result ? result.errors : undefined;
+      const message = ('message' in result && result.message) || Object.values(errors ?? {})[0] || 'Could not add the colour.';
       setNewColor((c) => ({ ...c, error: message }));
       return;
     }

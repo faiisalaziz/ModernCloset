@@ -4,6 +4,9 @@ export type NavIcon =
   | 'dashboard'
   | 'products'
   | 'categories'
+  | 'colors'
+  | 'sizeGuides'
+  | 'pincodes'
   | 'inventory'
   | 'orders'
   | 'returns'
@@ -21,6 +24,8 @@ export const ADMIN_NAV: NavItem[] = [
   { href: '/admin', label: 'Dashboard', icon: 'dashboard', permission: 'dashboard.view' },
   { href: '/admin/products', label: 'Products', icon: 'products', permission: 'products.manage' },
   { href: '/admin/categories', label: 'Categories', icon: 'categories', permission: 'categories.manage' },
+  { href: '/admin/colors', label: 'Colours', icon: 'colors', permission: 'categories.manage' },
+  { href: '/admin/size-guides', label: 'Size guides', icon: 'sizeGuides', permission: 'categories.manage' },
   { href: '/admin/inventory', label: 'Inventory', icon: 'inventory', permission: 'inventory.manage' },
   { href: '/admin/orders', label: 'Orders', icon: 'orders', permission: 'orders.manage' },
   { href: '/admin/returns', label: 'Returns', icon: 'returns', permission: 'returns.manage' },
@@ -28,5 +33,6 @@ export const ADMIN_NAV: NavItem[] = [
   { href: '/admin/coupons', label: 'Coupons', icon: 'coupons', permission: 'coupons.manage' },
   { href: '/admin/reviews', label: 'Reviews', icon: 'reviews', permission: 'reviews.manage' },
   { href: '/admin/settings', label: 'Settings', icon: 'settings', permission: 'settings.manage' },
+  { href: '/admin/pincodes', label: 'Pincodes', icon: 'pincodes', permission: 'settings.manage' },
   { href: '/admin/audit-log', label: 'Audit log', icon: 'audit', permission: 'audit.view' },
 ];

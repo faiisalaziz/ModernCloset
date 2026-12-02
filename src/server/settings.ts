@@ -23,12 +23,12 @@ export const SETTING_SCHEMAS = {
   'shipping.freeAbovePaise': paise.nullable(),
   /** Unpaid orders release their reserved stock after this many minutes. */
   'orders.expiryMinutes': z.number().int().min(5).max(24 * 60),
-  'business.name': z.string().min(1),
+  'business.name': z.string().min(1).max(100),
   'business.gstin': z.string(), // 15 characters once you have it
   'business.address': z.string(),
   /** Business's state, used to decide CGST+SGST (same state) vs IGST (other state). */
   'business.state': z.string(),
-  'invoice.prefix': z.string().min(1).max(10),
+  'invoice.prefix': z.string().regex(/^[A-Z0-9]{1,10}$/),
   /** Size lists offered in the variant builder (more can be typed per product). */
   'catalog.sizeGroups': z
     .array(z.object({ name: z.string().min(1).max(40), sizes: z.array(z.string().trim().min(1).max(12)).min(1).max(40) }))

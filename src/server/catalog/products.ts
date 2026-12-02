@@ -11,6 +11,7 @@ import { logAudit } from '@/server/audit';
 import { getSettings } from '@/server/settings';
 import { getCloudinary } from '@/server/cloudinary';
 import { revalidateCatalog } from './revalidate';
+import { listCategoryOptions } from './categories';
 
 type Tx = Prisma.TransactionClient;
 export type Actor = { id: string; name?: string | null; email?: string };
@@ -541,7 +542,7 @@ export async function getProductForEdit(id: string) {
 /** Lookup lists for the product form. */
 export async function getProductFormOptions() {
   const [categories, colors, sizeGuides, settings] = await Promise.all([
-    db.category.findMany({ orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }], select: { id: true, name: true, slug: true } }),
+    listCategoryOptions().then((list) => list.map((c) => ({ id: c.id, name: c.label, slug: c.slug }))),
     db.color.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true, hex: true } }),
     db.sizeGuide.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true } }),
     getSettings(),
@@ -551,24 +552,5 @@ export async function getProductFormOptions() {
 
 // ───────────────────────── Colours ─────────────────────────
 
-const colorSchema = z.object({
-  name: z.string().trim().min(1, { error: 'Enter a colour name.' }).max(40),
-  hex: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, { error: 'Pick a colour.' }),
-});
-
-export async function createColor(raw: Record<string, unknown>, actor: Actor) {
-  const parsed = colorSchema.safeParse(raw);
-  if (!parsed.success) return { ok: false as const, errors: issuesToErrors(parsed.error) };
-  const name = parsed.data.name.replace(/\b\w/g, (c) => c.toUpperCase());
-  try {
-    const color = await db.$transaction(async (tx) => {
-      const c = await tx.color.create({ data: { name, hex: parsed.data.hex.toLowerCase() } });
-      await logAudit({ tx, actor, action: 'color.create', entity: 'Color', entityId: c.id, after: c });
-      return c;
-    });
-    return { ok: true as const, color: { id: color.id, name: color.name, hex: color.hex } };
-  } catch (e) {
-    if (isUniqueViolation(e, 'name')) return { ok: false as const, errors: { name: 'That colour already exists.' } };
-    throw e;
-  }
-}
+/** Used by the variant builder's "Add colour"; same rules as the Colours page. */
+export { createColor } from './colors';

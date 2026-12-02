@@ -126,6 +126,22 @@ any transition not listed there.
 - After catalogue changes call `revalidateCatalog(slugs)`; storefront queries should use the
   `catalog` and `product:<slug>` cache tags.
 
+## Catalogue structure, settings and shipping
+
+- Categories: `src/server/catalog/categories.ts`; tree rules (no loops, max 3 levels) in
+  `src/lib/catalog/category-tree.ts`. Delete is blocked while it has products or subcategories.
+  Dropdowns use `listCategoryOptions()` (tree order, indented labels).
+- Slugs: `slugify` / `uniqueSlug` in `src/lib/slug.ts` (auto "-2", "-3" on clashes).
+- Colours: `src/server/catalog/colors.ts` (names unique ignoring case; delete blocked while used).
+- Size guides: tables in cm, `src/lib/catalog/size-guide.ts` (validation, cm→inches);
+  delete blocked while products use a guide.
+- Settings page (ADMIN): `src/server/settings-form.ts` validates (GSTIN checksum + state match via
+  `src/lib/india.ts`) and audits each changed key with before/after.
+- Pincodes (ADMIN, `settings.manage`): `src/server/shipping/pincodes.ts`; CSV via `src/lib/csv.ts` +
+  `src/lib/shipping/pincode-csv.ts`, previewed and re-validated on import.
+- New admin server actions start with `guardAction('<permission>')` from `src/server/admin/guard.ts`.
+- Edit forms warn about unsaved changes with `useUnsavedChanges(dirty)`.
+
 ## Auth
 
 - Auth.js v5 (`src/auth.ts`): email + password, and Google when `AUTH_GOOGLE_ID/SECRET` are set.

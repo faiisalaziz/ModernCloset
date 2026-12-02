@@ -11,7 +11,7 @@ const MESSAGES: Record<string, string> = {
 };
 
 /** Shows a one-time toast for ?created=1 / ?duplicated=1 / ?deleted=1, then removes the flag from the URL. */
-export function FlashToast({ params }: { params: Record<string, string | undefined> }) {
+export function FlashToast({ params, messages = MESSAGES }: { params: Record<string, string | undefined>; messages?: Record<string, string> }) {
   const toast = useToast();
   const router = useRouter();
   const pathname = usePathname();
@@ -19,13 +19,13 @@ export function FlashToast({ params }: { params: Record<string, string | undefin
 
   useEffect(() => {
     if (shown.current) return;
-    const key = Object.keys(MESSAGES).find((k) => params[k]);
+    const key = Object.keys(messages).find((k) => params[k]);
     if (!key) return;
     shown.current = true;
-    toast.show(MESSAGES[key]!);
+    toast.show(messages[key]!);
     const rest = new URLSearchParams(Object.entries(params).filter(([k, v]) => k !== key && v !== undefined) as [string, string][]);
     router.replace(rest.size ? `${pathname}?${rest}` : pathname, { scroll: false });
-  }, [params, pathname, router, toast]);
+  }, [params, messages, pathname, router, toast]);
 
   return null;
 }

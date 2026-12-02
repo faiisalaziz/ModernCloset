@@ -6,7 +6,6 @@ import { EmptyState } from '@/components/admin/EmptyState';
 import { Button, SelectField } from '@/components/admin/Fields';
 import { imageUrl } from '@/lib/catalog/image-rules';
 import { formatINR } from '@/lib/money';
-import { db } from '@/lib/db';
 import { requirePermission } from '@/server/auth/session';
 import { listProducts, parseProductListQuery } from '@/server/catalog/products';
 import adminStyles from '../admin.module.css';
@@ -14,6 +13,7 @@ import { PageHeader } from '../PageHeader';
 import { BulkBar, SelectAll } from './BulkBar';
 import { FlashToast } from './FlashToast';
 import styles from './products.module.css';
+import { listCategoryOptions } from '@/server/catalog/categories';
 
 export const metadata: Metadata = { title: 'Products' };
 
@@ -25,7 +25,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const query = parseProductListQuery(raw);
   const [{ rows, total, threshold }, categories] = await Promise.all([
     listProducts(query),
-    db.category.findMany({ orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }], select: { id: true, name: true } }),
+    listCategoryOptions(),
   ]);
   const params: SearchParams = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
   const filtered = Boolean(query.q || query.categoryId || query.status || query.tag);
@@ -104,7 +104,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
 
       <form className={adminStyles.filters} method="get" aria-label="Filter products">
         {query.q && <input type="hidden" name="q" value={query.q} />}
-        <SelectField name="categoryId" label="Category" placeholder="All categories" defaultValue={query.categoryId ?? ''} options={categories.map((c) => ({ value: c.id, label: c.name }))} />
+        <SelectField name="categoryId" label="Category" placeholder="All categories" defaultValue={query.categoryId ?? ''} options={categories.map((c) => ({ value: c.id, label: c.label }))} />
         <SelectField
           name="status"
           label="Status"

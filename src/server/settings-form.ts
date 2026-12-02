@@ -1,0 +1,158 @@
+// The admin Settings page: form rules and saving. Every changed key gets its own
+// audit entry with the old and new value.
+import { z } from 'zod';
+import { db } from '@/lib/db';
+import { findState, gstinProblem } from '@/lib/india';
+import { paiseToRupeesInput, rupeesToPaise } from '@/lib/money';
+import type { Prisma } from '@/generated/prisma/client';
+import { logAudit } from '@/server/audit';
+import { DEFAULT_SETTINGS, getSettings, SETTING_SCHEMAS, type SettingKey, type Settings } from '@/server/settings';
+
+/** What the form shows and posts (all text, as typed). */
+export type SettingsFormValues = {
+  businessName: string;
+  gstin: string;
+  address: string;
+  state: string;
+  defaultGstPercent: string;
+  pricesIncludeGst: boolean;
+  slabThreshold: string;
+  slabLowPercent: string;
+  slabHighPercent: string;
+  flatFee: string;
+  freeAbove: string;
+  expiryMinutes: string;
+  invoicePrefix: string;
+};
+
+const pct = (label: string) =>
+  z
+    .string()
+    .trim()
+    .regex(/^\d{1,2}(\.\d{1,2})?$/, { error: `Enter ${label} as a percentage, e.g. 5 or 18.` })
+    .transform((s) => Math.round(Number(s) * 100))
+    .refine((b) => b <= 2800, { error: 'GST can be at most 28%.' });
+
+const rupees = (label: string, { allowZero = true } = {}) =>
+  z
+    .string()
+    .trim()
+    .transform((s, ctx) => {
+      const p = rupeesToPaise(s);
+      if (p === null || (!allowZero && p === 0)) {
+        ctx.addIssue({ code: 'custom', message: `Enter ${label} in rupees, e.g. 99 or 1499.` });
+        return z.NEVER;
+      }
+      if (p > 10_000_000) {
+        ctx.addIssue({ code: 'custom', message: `${label[0]!.toUpperCase()}${label.slice(1)} looks too large.` });
+        return z.NEVER;
+      }
+      return p;
+    });
+
+export const settingsFormSchema = z
+  .object({
+    businessName: z.string().trim().min(1, { error: 'Enter the business name.' }).max(100, { error: 'Use 100 characters or fewer.' }),
+    gstin: z.string().trim().toUpperCase().max(15, { error: 'A GSTIN has 15 characters.' }),
+    address: z.string().trim().max(300, { error: 'Use 300 characters or fewer.' }),
+    state: z.string().trim(),
+    defaultGstPercent: pct('the default GST rate'),
+    pricesIncludeGst: z.boolean(),
+    slabThreshold: rupees('the slab limit', { allowZero: false }),
+    slabLowPercent: pct('the lower rate'),
+    slabHighPercent: pct('the higher rate'),
+    flatFee: rupees('the shipping fee'),
+    freeAbove: z.string().trim(),
+    expiryMinutes: z
+      .string()
+      .trim()
+      .regex(/^\d{1,4}$/, { error: 'Enter whole minutes.' })
+      .transform(Number)
+      .refine((n) => n >= 5 && n <= 1440, { error: 'Between 5 and 1440 minutes (24 hours).' }),
+    invoicePrefix: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z0-9]{1,10}$/, { error: 'Use 1–10 capital letters or numbers, e.g. MC.' }),
+  })
+  .superRefine((v, ctx) => {
+    if (v.state && !findState(v.state)) ctx.addIssue({ code: 'custom', path: ['state'], message: 'Choose a state from the list.' });
+    if (v.gstin) {
+      const problem = gstinProblem(v.gstin, v.state || undefined);
+      if (problem) ctx.addIssue({ code: 'custom', path: ['gstin'], message: problem });
+      if (!v.state) ctx.addIssue({ code: 'custom', path: ['state'], message: 'Choose the state your GSTIN is registered in.' });
+    }
+    if (v.freeAbove) {
+      const p = rupeesToPaise(v.freeAbove);
+      if (p === null || p === 0) ctx.addIssue({ code: 'custom', path: ['freeAbove'], message: 'Enter an amount in rupees, or leave empty for “never free”.' });
+    }
+  });
+
+/** Form values → the stored settings they change. */
+export function formToSettings(v: z.infer<typeof settingsFormSchema>): Partial<Settings> {
+  return {
+    'business.name': v.businessName,
+    'business.gstin': v.gstin,
+    'business.address': v.address,
+    'business.state': v.state ? findState(v.state)!.name : '',
+    'gst.defaultRateBps': v.defaultGstPercent,
+    'gst.pricesIncludeGst': v.pricesIncludeGst,
+    'gst.slabs': [
+      { upToPaise: v.slabThreshold, rateBps: v.slabLowPercent },
+      { upToPaise: null, rateBps: v.slabHighPercent },
+    ],
+    'shipping.flatFeePaise': v.flatFee,
+    'shipping.freeAbovePaise': v.freeAbove ? rupeesToPaise(v.freeAbove) : null,
+    'orders.expiryMinutes': v.expiryMinutes,
+    'invoice.prefix': v.invoicePrefix,
+  };
+}
+
+const pctText = (bps: number) => String(bps / 100);
+
+/** Stored settings → what the form shows. */
+export function settingsToForm(s: Settings): SettingsFormValues {
+  const slabs = [...s['gst.slabs']].sort((a, b) => (a.upToPaise ?? Infinity) - (b.upToPaise ?? Infinity));
+  const low = slabs.find((x) => x.upToPaise !== null) ?? { upToPaise: 250_000, rateBps: 500 };
+  const high = slabs.find((x) => x.upToPaise === null) ?? { upToPaise: null, rateBps: 1800 };
+  return {
+    businessName: s['business.name'],
+    gstin: s['business.gstin'],
+    address: s['business.address'],
+    state: s['business.state'],
+    defaultGstPercent: pctText(s['gst.defaultRateBps']),
+    pricesIncludeGst: s['gst.pricesIncludeGst'],
+    slabThreshold: paiseToRupeesInput(low.upToPaise),
+    slabLowPercent: pctText(low.rateBps),
+    slabHighPercent: pctText(high.rateBps),
+    flatFee: paiseToRupeesInput(s['shipping.flatFeePaise']),
+    freeAbove: paiseToRupeesInput(s['shipping.freeAbovePaise']),
+    expiryMinutes: String(s['orders.expiryMinutes']),
+    invoicePrefix: s['invoice.prefix'],
+  };
+}
+
+export type SaveSettingsResult = { ok: true; changed: SettingKey[] } | { ok: false; errors: Record<string, string> };
+
+export async function saveSettings(raw: Record<string, unknown>, actor: { id: string }): Promise<SaveSettingsResult> {
+  const parsed = settingsFormSchema.safeParse(raw);
+  if (!parsed.success) {
+    const errors: Record<string, string> = {};
+    for (const i of parsed.error.issues) errors[String(i.path[0] ?? 'form')] ??= i.message;
+    return { ok: false, errors };
+  }
+  const next = formToSettings(parsed.data);
+  const current = await getSettings();
+  const changed = (Object.keys(next) as SettingKey[]).filter((k) => JSON.stringify(next[k]) !== JSON.stringify(current[k]));
+
+  await db.$transaction(async (tx) => {
+    for (const key of changed) {
+      const value = SETTING_SCHEMAS[key].parse(next[key]) as Prisma.InputJsonValue; // final guard
+      await tx.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
+      await logAudit({ tx, actor, action: 'settings.update', entity: 'Setting', entityId: key, before: { value: current[key] }, after: { value: next[key] } });
+    }
+  });
+  return { ok: true, changed };
+}
+
+export { DEFAULT_SETTINGS };
