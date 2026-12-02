@@ -142,6 +142,19 @@ any transition not listed there.
 - New admin server actions start with `guardAction('<permission>')` from `src/server/admin/guard.ts`.
 - Edit forms warn about unsaved changes with `useUnsavedChanges(dirty)`.
 
+## Storefront (shop listing)
+
+- Pages: `src/app/(shop)/` (`/shop`, `/shop/[categorySlug]`, `/search`), components in `src/components/shop/`.
+- Visibility is one rule (`src/server/shop/visibility.ts`): PUBLISHED, `launchAt` null or past, category and
+  all its parents active. Every storefront query and API (`/api/search/suggest`) must use it; never return
+  DRAFT or ARCHIVED products.
+- Filter/sort state lives in URL params, parsed only by `parseShopQuery` and built by `shopHref`
+  (`src/lib/shop/query.ts`). One variant must match size, colour, price and stock together.
+- Listing + search SQL: `buildListingSql` in `src/server/shop/listing.ts` (values always as parameters).
+  Search uses `pg_trgm` `word_similarity` (threshold `SEARCH_THRESHOLD`) over name, category and colours.
+- Pages read through the cached wrappers in `src/server/shop/catalog.ts` (`unstable_cache`, tag `catalog`,
+  60 s). Product images use `ProductImage` (next/image + Cloudinary loader, fixed 4:5 frame).
+
 ## Auth
 
 - Auth.js v5 (`src/auth.ts`): email + password, and Google when `AUTH_GOOGLE_ID/SECRET` are set.

@@ -244,6 +244,8 @@ model Product {
   @@index([status, launchAt])
   @@index([createdAt])
   @@index([sizeGuideId])
+  // Typo-tolerant shop search (pg_trgm, enabled in the shop_search migration).
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "Product_name_trgm_idx")
 }
 
 model Color {

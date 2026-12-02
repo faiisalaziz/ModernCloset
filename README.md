@@ -75,3 +75,17 @@ The full map is in `src/lib/permissions.ts`.
 | `npm run db:reset` | **Wipes** the dev database and re-applies everything |
 
 In development, emails (verification, password reset) are printed in the terminal running `npm run dev`.
+
+## Storefront
+
+| Page | What it shows |
+|---|---|
+| `/shop` | Every visible product |
+| `/shop/<category-slug>` | One category and its subcategories (e.g. `/shop/jackets`) |
+| `/search?q=…` | Search results (typo-tolerant: "jaket" finds jackets) |
+
+- Shoppers only ever see products that are **Published**, whose launch date has passed, and whose category (and its parents) is active.
+- Filters and sort live in the URL (`/shop/tees?size=M&color=navy&max=1500&sort=price_asc`), so links can be shared.
+- Lists are cached; saving anything in the admin refreshes them at once, and scheduled launches appear within a minute.
+- Set `APP_URL` in `.env` to the real site address in production: canonical links and breadcrumbs use it.
+

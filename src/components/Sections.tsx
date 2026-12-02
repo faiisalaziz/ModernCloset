@@ -29,12 +29,12 @@ function SectionHead({ title, children }: { title: [string, string]; children: R
   );
 }
 
-const rackItems: { src: StaticImageData; label: string; alt: string }[] = [
-  { src: rackBomber, label: 'Bomber jacket', alt: 'Rust bomber jacket on a hanger' },
-  { src: rackShirt, label: 'Shirt', alt: 'White shirt on a wooden hanger' },
-  { src: rackJeans, label: 'Jeans', alt: 'Light blue jeans on a wooden hanger' },
-  { src: rackHoodie, label: 'Hoodie', alt: 'Grey hoodie hanging on a door' },
-  { src: rackTee, label: 'Tee', alt: 'Grey crew-neck tee on a clothes rail' },
+const rackItems: { src: StaticImageData; label: string; alt: string; href: string }[] = [
+  { src: rackBomber, label: 'Bomber jacket', alt: 'Rust bomber jacket on a hanger', href: '/shop/jackets' },
+  { src: rackShirt, label: 'Shirt', alt: 'White shirt on a wooden hanger', href: '/shop/shirts' },
+  { src: rackJeans, label: 'Jeans', alt: 'Light blue jeans on a wooden hanger', href: '/shop/bottoms' },
+  { src: rackHoodie, label: 'Hoodie', alt: 'Grey hoodie hanging on a door', href: '/search?q=hoodie' },
+  { src: rackTee, label: 'Tee', alt: 'Grey crew-neck tee on a clothes rail', href: '/shop/tees' },
 ];
 
 function Hook() {
@@ -68,10 +68,10 @@ export function Rack() {
                 <Hook />
                 <img className="rack__photo" src={item.src.src} alt={item.alt} loading="lazy" />
               </div>
-              <div className="rack__label">
+              <Link className="rack__label" href={item.href}>
                 {item.label}
                 <small>Shop →</small>
-              </div>
+              </Link>
             </div>
           ))}
         </div>
@@ -81,16 +81,16 @@ export function Rack() {
 }
 
 // Outerwear shows the hero puffer in the live site colour.
-type Tile = { n: string; title: string; tone: string } & (
+type Tile = { n: string; title: string; tone: string; href: string } & (
   | { puffer: true }
   | { puffer?: false; src: StaticImageData; alt: string }
 );
 
 const collection: Tile[] = [
-  { n: '01', title: 'Tees & tops', src: tileTees, alt: 'Black tees on hangers', tone: 'sand' },
-  { n: '02', title: 'Outerwear', puffer: true, tone: 'accent' },
-  { n: '03', title: 'Trousers', src: tileTrousers, alt: 'A row of jeans on a rail', tone: 'ink' },
-  { n: '04', title: 'Essentials', src: tileEssentials, alt: 'Knit sweater on a brass hanger', tone: 'stone' },
+  { n: '01', title: 'Tees & tops', src: tileTees, alt: 'Black tees on hangers', tone: 'sand', href: '/shop/tees' },
+  { n: '02', title: 'Outerwear', puffer: true, tone: 'accent', href: '/shop/jackets' },
+  { n: '03', title: 'Trousers', src: tileTrousers, alt: 'A row of jeans on a rail', tone: 'ink', href: '/shop/bottoms' },
+  { n: '04', title: 'Essentials', src: tileEssentials, alt: 'Knit sweater on a brass hanger', tone: 'stone', href: '/shop/accessories' },
 ];
 
 export function Collection() {
@@ -99,7 +99,7 @@ export function Collection() {
       <SectionHead title={['The', 'collection']}>Four pillars of the modern wardrobe, every piece in motion.</SectionHead>
       <div className="grid">
         {collection.map((c) => (
-          <a key={c.n} className={`tile tile--${c.tone}`} href="#join">
+          <Link key={c.n} className={`tile tile--${c.tone}`} href={c.href}>
             <span className="tile__num">{c.n}</span>
             <div className="tile__media">
               {c.puffer ? <Puffer /> : <img src={c.src.src} alt={c.alt} loading="lazy" />}
@@ -113,7 +113,7 @@ export function Collection() {
                 </span>
               </div>
             </div>
-          </a>
+          </Link>
         ))}
       </div>
     </section>

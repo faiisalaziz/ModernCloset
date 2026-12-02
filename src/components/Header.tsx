@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Puffer, jacketColors } from './Puffer';
+import { SearchBox } from './shop/SearchBox';
 
 const links = [
-  { href: '/#shop', label: 'Shop' },
+  { href: '/shop', label: 'Shop' },
   { href: '/#about', label: 'Philosophy' },
   { href: '/#why', label: 'Why us' },
   { href: '/#join', label: 'Join' },
@@ -28,9 +29,10 @@ export function Intro() {
   );
 }
 
-export function Nav() {
+/** `instant` skips the fade-in that waits for the landing page's intro (used on shop pages). */
+export function Nav({ instant = false }: { instant?: boolean }) {
   return (
-    <header className="nav">
+    <header className="nav" style={instant ? { animation: 'none' } : undefined}>
       <Link className="nav__logo" href="/#top" aria-label="Modern Closet home">
         MC.
       </Link>
@@ -43,9 +45,12 @@ export function Nav() {
           ))}
         </ul>
       </nav>
-      <Link className="btn btn--light" href="/#shop">
-        Shop now
-      </Link>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <SearchBox />
+        <Link className="btn btn--light" href="/shop">
+          Shop now
+        </Link>
+      </div>
     </header>
   );
 }
@@ -96,9 +101,9 @@ export function Hero() {
           than you do.
         </p>
         <div className="hero__cta">
-          <a className="btn btn--light" href="#shop">
+          <Link className="btn btn--light" href="/shop">
             Explore the collection
-          </a>
+          </Link>
           <a className="btn btn--ghost" href="#about">
             Our philosophy
           </a>
