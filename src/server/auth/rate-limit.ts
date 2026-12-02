@@ -14,6 +14,10 @@ export const LIMITS = {
   forgotIp: (ip: string): Limit => ({ key: `forgot:ip:${ip}`, max: 10, windowMs: HOUR }),
   forgotEmail: (email: string): Limit => ({ key: `forgot:email:${email}`, max: 3, windowMs: HOUR }),
   verifyResend: (userId: string): Limit => ({ key: `verify:user:${userId}`, max: 3, windowMs: HOUR }),
+  // Storefront
+  pincodeIp: (ip: string): Limit => ({ key: `pincode:ip:${ip}`, max: 60, windowMs: 10 * MIN }),
+  stockAlertIp: (ip: string): Limit => ({ key: `stockalert:ip:${ip}`, max: 20, windowMs: HOUR }),
+  stockAlertEmail: (email: string): Limit => ({ key: `stockalert:email:${email}`, max: 10, windowMs: HOUR }),
 };
 
 export class RateLimitError extends Error {

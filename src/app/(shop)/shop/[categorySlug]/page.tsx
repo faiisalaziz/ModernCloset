@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
-import { ShopListing } from '@/components/shop/ShopListing';
-import { hasBlankParams, parseShopQuery, shopHref } from '@/lib/shop/query';
+import { Suspense } from 'react';
+import { ShopListing, ShopSkeleton } from '@/components/shop/ShopListing';
+import { hasBlankParams, parseShopQuery, shopHref, type ShopQuery } from '@/lib/shop/query';
 import { siteUrl } from '@/lib/site';
 import { getShopCategories, getShopCategory, getShopFacets, getShopListing } from '@/server/shop/catalog';
-import { subtreeIds } from '@/server/shop/visibility';
+import { subtreeIds, type ShopCategory } from '@/server/shop/visibility';
 
 type Props = {
   params: Promise<{ categorySlug: string }>;
@@ -34,6 +35,27 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const query = parseShopQuery(raw);
   if (hasBlankParams(raw)) redirect(shopHref(`/shop/${category.slug}`, query, { page: query.page }));
   const ids = subtreeIds(categories, category.id);
+
+  // The checks above run before anything is sent, so an unknown category is a real 404.
+  // The grid then streams in behind a skeleton.
+  return (
+    <Suspense key={shopHref('', query)} fallback={<ShopSkeleton />}>
+      <CategoryResults category={category} categories={categories} ids={ids} query={query} />
+    </Suspense>
+  );
+}
+
+async function CategoryResults({
+  category,
+  categories,
+  ids,
+  query,
+}: {
+  category: ShopCategory;
+  categories: ShopCategory[];
+  ids: string[];
+  query: ShopQuery;
+}) {
   const [listing, facets] = await Promise.all([getShopListing(query, ids), getShopFacets(ids)]);
   const basePath = `/shop/${category.slug}`;
 

@@ -154,6 +154,14 @@ any transition not listed there.
   Search uses `pg_trgm` `word_similarity` (threshold `SEARCH_THRESHOLD`) over name, category and colours.
 - Pages read through the cached wrappers in `src/server/shop/catalog.ts` (`unstable_cache`, tag `catalog`,
   60 s). Product images use `ProductImage` (next/image + Cloudinary loader, fixed 4:5 frame).
+- Product page `/product/[slug]` (`src/server/shop/product.ts`): hidden products are a real 404; staff with
+  `products.manage` see a noindex preview. Stock reaches the browser only as in / "Only N left" (N ≤ 5) / out
+  (`src/lib/catalog/availability.ts`), never as numbers.
+- Public storefront APIs: `/api/search/suggest`, `/api/products/cards` (recently viewed), `/api/shipping/pincode`
+  (rate-limited). Back-in-stock requests: `src/server/shop/back-in-stock.ts` (Zod + rate limits).
+- No `loading.tsx` above a page that can `notFound()`: streaming would send status 200 first. Stream inside the
+  page with `<Suspense>` after the 404 checks instead (see the shop pages).
+- Add to cart is a placeholder (`src/lib/cart/placeholder.ts`) until the cart is built; it sends only variant id + qty.
 
 ## Auth
 

@@ -195,3 +195,21 @@ export async function querySuggestions(q: string, categoryIds: string[]): Promis
   });
   return products.map((p) => ({ name: p.name, slug: p.slug, price: p.price, image: p.images[0]?.url ?? null }));
 }
+
+/** Cards for the given slugs, in that order, skipping anything not visible (for "Recently viewed"). */
+export async function queryCardsBySlugs(slugs: string[], categoryIds: string[]): Promise<ProductCardData[]> {
+  if (slugs.length === 0 || categoryIds.length === 0) return [];
+  const now = new Date();
+  const products = await db.product.findMany({
+    where: { slug: { in: slugs }, ...visibleProductWhere(now, categoryIds) },
+    select: { id: true, slug: true, variants: { where: { isActive: true }, select: { price: true, mrp: true } } },
+  });
+  const bySlug = new Map(products.map((p) => [p.slug, p]));
+  const picked = slugs.flatMap((s) => {
+    const p = bySlug.get(s);
+    if (!p || p.variants.length === 0) return [];
+    const cheapest = p.variants.reduce((a, b) => (b.price < a.price || (b.price === a.price && b.mrp > a.mrp) ? b : a));
+    return [{ id: p.id, price: cheapest.price, mrp: cheapest.mrp }];
+  });
+  return loadCards(picked, now, categoryIds);
+}

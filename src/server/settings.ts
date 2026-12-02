@@ -21,6 +21,9 @@ export const SETTING_SCHEMAS = {
   'shipping.flatFeePaise': paise,
   /** Orders at or above this subtotal ship free; null = never free. */
   'shipping.freeAbovePaise': paise.nullable(),
+  /** Estimated delivery window shown on product pages, in days after ordering. */
+  'shipping.deliveryDaysMin': z.number().int().min(0).max(60),
+  'shipping.deliveryDaysMax': z.number().int().min(0).max(60),
   /** Unpaid orders release their reserved stock after this many minutes. */
   'orders.expiryMinutes': z.number().int().min(5).max(24 * 60),
   'business.name': z.string().min(1).max(100),
@@ -51,6 +54,8 @@ export const DEFAULT_SETTINGS: Settings = {
   'gst.pricesIncludeGst': true,
   'shipping.flatFeePaise': 9_900, // ₹99
   'shipping.freeAbovePaise': 149_900, // free from ₹1,499
+  'shipping.deliveryDaysMin': 3,
+  'shipping.deliveryDaysMax': 7,
   'orders.expiryMinutes': 30,
   'business.name': 'Modern Closet',
   'business.gstin': '',

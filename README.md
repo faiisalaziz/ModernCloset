@@ -83,9 +83,12 @@ In development, emails (verification, password reset) are printed in the termina
 | `/shop` | Every visible product |
 | `/shop/<category-slug>` | One category and its subcategories (e.g. `/shop/jackets`) |
 | `/search?q=…` | Search results (typo-tolerant: "jaket" finds jackets) |
+| `/product/<slug>` | Product page: photos, sizes, pincode check, size guide, back-in-stock alerts |
 
 - Shoppers only ever see products that are **Published**, whose launch date has passed, and whose category (and its parents) is active.
 - Filters and sort live in the URL (`/shop/tees?size=M&color=navy&max=1500&sort=price_asc`), so links can be shared.
 - Lists are cached; saving anything in the admin refreshes them at once, and scheduled launches appear within a minute.
+- Drafts, archived and not-yet-launched products are a 404 for shoppers. Staff with product access can open them to preview.
+- The pincode box checks **Admin › Pincodes**; the delivery estimate uses the `shipping.deliveryDaysMin` / `shipping.deliveryDaysMax` settings (3–7 days by default).
 - Set `APP_URL` in `.env` to the real site address in production: canonical links and breadcrumbs use it.
 
