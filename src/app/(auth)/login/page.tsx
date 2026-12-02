@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { databaseUrlIsPlaceholder } from '@/lib/db';
 import { getCurrentUser } from '@/server/auth/session';
 import styles from '../auth.module.css';
 import { safeCallbackUrl } from '../form-state';
@@ -27,6 +28,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <>
       <h1>Welcome back</h1>
       <p className={styles.lede}>Log in to check out faster and track your orders.</p>
+      {process.env.NODE_ENV !== 'production' && databaseUrlIsPlaceholder() && (
+        <p className={styles.alert} role="alert" style={{ marginBottom: 20 }}>
+          <b>Developer note:</b> the database isn’t connected. <code>.env</code> still has the example <code>DATABASE_URL</code>, so logging in can’t
+          work yet. Paste your Neon connection strings into <code>.env</code>, save, and restart <code>npm run dev</code>.
+        </p>
+      )}
       {user && <SignedInNotice user={user} />}
       <LoginForm callbackUrl={callbackUrl} notice={notice} />
       <GoogleButton callbackUrl={callbackUrl} />

@@ -17,4 +17,10 @@ function createClient() {
 
 export const db = globalForPrisma.prisma ?? createClient();
 
+/** True while .env still holds the example database URL from .env.example (dev hint only). */
+export function databaseUrlIsPlaceholder() {
+  const url = process.env.DATABASE_URL ?? '';
+  return !url || url.includes('USER:PASSWORD') || url.includes('ep-xxxx');
+}
+
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = db;
