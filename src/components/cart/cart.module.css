@@ -1,0 +1,476 @@
+/* Cart drawer and /cart page. Uses the landing page's tokens from styles.css. */
+
+/* ---------- Header button ---------- */
+.cartButton {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid rgb(255 255 255 / 0.6);
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.cartButton:hover,
+.cartButton:focus-visible {
+  background: rgb(255 255 255 / 0.15);
+  outline: none;
+}
+.badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--bone);
+  color: var(--ink);
+  font: 700 11px/20px var(--sans);
+  text-align: center;
+}
+
+/* ---------- Drawer ---------- */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  border: 0;
+  background: rgb(0 0 0 / 0.4);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.backdrop[data-open='true'] {
+  opacity: 1;
+  pointer-events: auto;
+}
+.drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 71;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(440px, 100vw);
+  background: var(--bone);
+  color: var(--ink);
+  box-shadow: -20px 0 60px rgb(0 0 0 / 0.2);
+  transform: translateX(105%);
+  visibility: hidden;
+  transition: transform 0.35s var(--ease-out), visibility 0.35s;
+}
+.drawer[data-open='true'] {
+  transform: none;
+  visibility: visible;
+}
+.drawerHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 20px;
+  border-bottom: 1.5px solid var(--ink);
+}
+.drawerHead h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 800;
+  font-size: 30px;
+}
+.drawerBody {
+  overflow-y: auto;
+  padding: 8px 20px 20px;
+}
+.drawerFoot {
+  display: grid;
+  gap: 12px;
+  padding: 16px 20px calc(16px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--stone);
+  background: var(--bone);
+}
+.close {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 28px;
+  cursor: pointer;
+  color: inherit;
+}
+
+/* ---------- Lines ---------- */
+.lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.line {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 14px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--stone);
+}
+.lineBig {
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 20px;
+  padding: 22px 0;
+}
+.lineBusy {
+  opacity: 0.6;
+}
+.thumb {
+  display: block;
+  aspect-ratio: 4 / 5;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--sand);
+}
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.thumbEmpty {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-family: var(--serif);
+  font-weight: 800;
+  font-size: 22px;
+  color: var(--stone);
+}
+.lineMain {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  align-content: start;
+}
+.lineTop {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.lineName {
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.lineName:hover {
+  text-decoration: underline;
+}
+.lineMeta {
+  font-size: 13px;
+  color: var(--mute);
+}
+.lineTotal {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.lineBottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+.unit {
+  font-size: 13px;
+  color: var(--mute);
+}
+.unit s {
+  margin-left: 6px;
+}
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+}
+.stepper button {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font: 600 18px var(--sans);
+  color: inherit;
+  cursor: pointer;
+}
+.stepper button:disabled {
+  color: var(--stone);
+  cursor: not-allowed;
+}
+.stepper button:focus-visible {
+  outline: 3px solid var(--accent);
+}
+.stepper output {
+  min-width: 28px;
+  text-align: center;
+  font-weight: 700;
+}
+.remove {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  color: var(--mute);
+  cursor: pointer;
+}
+.remove:hover {
+  color: var(--ink);
+}
+.lineMessage {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff4d6;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.lineMessageBad {
+  background: #fde8e6;
+  color: #8a1c12;
+}
+.limit {
+  font-size: 12px;
+  color: var(--accent-deep);
+  font-weight: 600;
+}
+
+/* ---------- Banner ---------- */
+.banner {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 4px;
+  padding: 14px 16px;
+  border: 1.5px solid #e0b84a;
+  border-radius: 14px;
+  background: #fff4d6;
+  font-size: 14px;
+}
+.banner ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.bannerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.error {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fde8e6;
+  color: #8a1c12;
+  font-size: 14px;
+}
+.error button {
+  border: 0;
+  background: none;
+  font-size: 18px;
+  color: inherit;
+  cursor: pointer;
+}
+.notice {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #e6f4ea;
+  color: #146c2e;
+  font-size: 14px;
+  font-weight: 600;
+}
+.small {
+  min-height: 38px;
+  padding: 0 16px;
+  font-size: 13px;
+}
+
+/* ---------- Summary ---------- */
+.summary {
+  display: grid;
+  gap: 10px;
+  font-size: 15px;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.row span:last-child {
+  font-weight: 600;
+}
+.freeTag {
+  color: #146c2e;
+}
+.totalRow {
+  padding-top: 10px;
+  border-top: 1.5px solid var(--ink);
+  font-size: 18px;
+}
+.totalRow span {
+  font-weight: 700;
+}
+.note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--mute);
+}
+.progress {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.bar {
+  height: 6px;
+  border-radius: 6px;
+  background: var(--stone);
+  overflow: hidden;
+}
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent-deep);
+  transition: width 0.4s var(--ease-out);
+}
+.checkout {
+  justify-content: center;
+  width: 100%;
+  min-height: 54px;
+}
+.checkout:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------- Coupon ---------- */
+.coupon {
+  display: grid;
+  gap: 8px;
+}
+.coupon label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.couponRow {
+  display: flex;
+  gap: 8px;
+}
+.input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--stone);
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  text-transform: uppercase;
+}
+.input:disabled {
+  background: var(--sand);
+}
+
+/* ---------- Empty ---------- */
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 48px 12px;
+  text-align: center;
+}
+.empty h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 800;
+  font-size: 30px;
+}
+.empty p {
+  margin: 0;
+  color: var(--mute);
+}
+
+/* ---------- /cart page ---------- */
+.page {
+  padding: clamp(24px, 4vw, 48px) var(--gutter) clamp(64px, 8vw, 120px);
+  min-height: 70vh;
+}
+.title {
+  margin: 0 0 8px;
+  font-family: var(--serif);
+  font-weight: 800;
+  font-size: clamp(40px, 6vw, 84px);
+  line-height: 0.95;
+}
+.title em {
+  color: var(--accent-deep);
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: clamp(24px, 4vw, 56px);
+  align-items: start;
+  margin-top: 24px;
+}
+.aside {
+  position: sticky;
+  top: 96px;
+  display: grid;
+  gap: 20px;
+  padding: 22px;
+  border: 1.5px solid var(--ink);
+  border-radius: 20px;
+}
+.pageTools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 16px;
+}
+.skelLine {
+  height: 120px;
+  margin: 16px 0;
+  border-radius: 12px;
+  background: linear-gradient(90deg, var(--sand) 0%, #efede6 50%, var(--sand) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s linear infinite;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .aside {
+    position: static;
+  }
+  .lineBig {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer,
+  .backdrop,
+  .bar span {
+    transition: none;
+  }
+  .skelLine {
+    animation: none;
+  }
+}

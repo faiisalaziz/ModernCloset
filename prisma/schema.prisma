@@ -342,7 +342,12 @@ model CartItem {
   id        String   @id @default(cuid())
   cartId    String
   variantId String
-  quantity  Int // CHECK > 0. No price here: prices are always read fresh on the server.
+  quantity  Int // CHECK > 0
+  // Prices are always read fresh from ProductVariant for totals. priceSeen is only the price the
+  // shopper last saw (paise, CHECK >= 0), to tell them "price changed"; it is never charged.
+  priceSeen    Int
+  // Old quantity when the server lowered it because stock fell; cleared once the shopper confirms.
+  adjustedFrom Int?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

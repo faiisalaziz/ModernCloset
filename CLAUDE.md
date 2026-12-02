@@ -161,7 +161,21 @@ any transition not listed there.
   (rate-limited). Back-in-stock requests: `src/server/shop/back-in-stock.ts` (Zod + rate limits).
 - No `loading.tsx` above a page that can `notFound()`: streaming would send status 200 first. Stream inside the
   page with `<Suspense>` after the 404 checks instead (see the shop pages).
-- Add to cart is a placeholder (`src/lib/cart/placeholder.ts`) until the cart is built; it sends only variant id + qty.
+
+## Cart
+
+- Logic: `src/server/cart/cart.ts` (add, set quantity, remove, clear, acknowledge, merge); the cart the shopper
+  sees is built by the pure `buildCartView` in `src/server/cart/view.ts`. Totals always use live
+  `ProductVariant.price`; `CartItem.priceSeen` only detects "price changed", `adjustedFrom` explains lowered quantities.
+- APIs `/api/cart`, `/api/cart/items`, `/api/cart/items/[id]`, `/api/cart/acknowledge` go through `cartRoute`
+  (`src/server/cart/http.ts`): rate limits, same-origin check for changes, JSON only, strict Zod bodies (any
+  extra field such as `price` → 400).
+- Guests: random `mc_cart` httpOnly cookie; only its SHA-256 hash is stored (`Cart.sessionId`). After login the
+  first cart request merges the guest cart (sum, capped at free stock and `cart.maxQtyPerItem`).
+- Checkout must be blocked while `cart.canCheckout` is false (unavailable, sold out, price changed, quantity lowered).
+- Browser state: `src/lib/cart/store.ts` (optimistic, rolls back, syncs tabs). UI in `src/components/cart/`.
+- Guest carts older than 30 days: `/api/cron/cart-cleanup` (Bearer `CRON_SECRET`, daily via `vercel.json`) or
+  `npm run carts:cleanup`.
 
 ## Auth
 

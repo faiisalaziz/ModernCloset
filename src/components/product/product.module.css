@@ -406,6 +406,9 @@
 .statusOk {
   color: #146c2e;
 }
+.statusBad {
+  color: #b42318;
+}
 
 /* ---------- Boxes (pincode, notify) ---------- */
 .box {

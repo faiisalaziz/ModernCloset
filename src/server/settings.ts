@@ -38,6 +38,8 @@ export const SETTING_SCHEMAS = {
     .min(1),
   /** First part of generated SKUs: MC-JAC-BLK-M-014. */
   'catalog.skuBrand': z.string().regex(/^[A-Z0-9]{1,6}$/),
+  /** Most units of one variant a shopper can have in the cart. */
+  'cart.maxQtyPerItem': z.number().int().min(1).max(99),
   /** A variant at or below this stock shows a low-stock warning. */
   'inventory.lowStockThreshold': z.number().int().min(0).max(10_000),
 } as const;
@@ -69,6 +71,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ],
   'catalog.skuBrand': 'MC',
   'inventory.lowStockThreshold': 5,
+  'cart.maxQtyPerItem': 5,
 };
 
 /** All settings, with defaults for anything missing or invalid. */

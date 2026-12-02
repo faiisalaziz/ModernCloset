@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Puffer, jacketColors } from './Puffer';
 import { SearchBox } from './shop/SearchBox';
+import { CartButton } from './cart/CartButton';
 
 const links = [
   { href: '/shop', label: 'Shop' },
@@ -47,6 +48,7 @@ export function Nav({ instant = false }: { instant?: boolean }) {
       </nav>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <SearchBox />
+        <CartButton />
         <Link className="btn btn--light" href="/shop">
           Shop now
         </Link>

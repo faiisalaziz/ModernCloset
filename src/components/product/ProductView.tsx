@@ -11,7 +11,8 @@ import {
   type PublicVariant,
 } from '@/lib/catalog/availability';
 import type { SizeGuideTable } from '@/lib/catalog/size-guide';
-import { addToCart } from '@/lib/cart/placeholder';
+import { useRouter } from 'next/navigation';
+import { cartStore } from '@/lib/cart/store';
 import { discountPercent, formatINR } from '@/lib/money';
 import { TAG_LABELS, type ShopTag } from '@/lib/shop/query';
 import { Gallery } from './Gallery';
@@ -44,7 +45,9 @@ export function ProductView({ name, tags, images, colors, sizes, variants, price
   const options = useMemo(() => sizeOptions(variants, colorId, sizes), [variants, colorId, sizes]);
   const [size, setSize] = useState<string | null>(() => defaultSize(options));
   const [sizeError, setSizeError] = useState(false);
-  const [status, setStatus] = useState<string | null>(null);
+  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const [adding, setAdding] = useState<'add' | 'buy' | null>(null);
+  const router = useRouter();
   const [showSticky, setShowSticky] = useState(false);
   const actionsRef = useRef<HTMLDivElement>(null);
   const sizesRef = useRef<HTMLDivElement>(null);
@@ -104,10 +107,22 @@ export function ProductView({ name, tags, images, colors, sizes, variants, price
   };
 
   const add = async (buyNow: boolean) => {
-    if (colorSoldOut) return;
+    if (colorSoldOut || adding) return; // ignore double clicks while a request is in flight
     if (!variant) return needSize();
-    const r = await addToCart({ variantId: variant.id, quantity: 1 });
-    setStatus(buyNow ? 'Checkout is coming soon. Your item is saved in the bag.' : r.message);
+    setAdding(buyNow ? 'buy' : 'add');
+    setStatus(null);
+    // Only the variant and quantity are sent; the server looks up the price.
+    const r = await cartStore.add(variant.id, 1);
+    setAdding(null);
+    if (!r.ok) {
+      setStatus({ ok: false, text: r.error });
+      return;
+    }
+    if (buyNow) router.push('/cart');
+    else {
+      setStatus({ ok: true, text: 'Added to your bag.' });
+      cartStore.open();
+    }
   };
 
   const buttonLabel = colorSoldOut ? 'Sold out' : 'Add to cart';
@@ -214,19 +229,27 @@ export function ProductView({ name, tags, images, colors, sizes, variants, price
           <button
             type="button"
             className="btn btn--solid"
-            aria-disabled={disabledLook}
+            aria-disabled={disabledLook || adding !== null}
+            aria-busy={adding === 'add'}
             disabled={colorSoldOut}
             onClick={() => void add(false)}
           >
-            {buttonLabel}
+            {adding === 'add' ? 'Adding…' : buttonLabel}
           </button>
-          <button type="button" className="btn" aria-disabled={disabledLook} disabled={colorSoldOut} onClick={() => void add(true)}>
-            Buy now
+          <button
+            type="button"
+            className="btn"
+            aria-disabled={disabledLook || adding !== null}
+            aria-busy={adding === 'buy'}
+            disabled={colorSoldOut}
+            onClick={() => void add(true)}
+          >
+            {adding === 'buy' ? 'One moment…' : 'Buy now'}
           </button>
         </div>
         {status && (
-          <p className={`${styles.status} ${styles.statusOk}`} role="status">
-            {status}
+          <p className={`${styles.status} ${status.ok ? styles.statusOk : styles.statusBad}`} role={status.ok ? 'status' : 'alert'}>
+            {status.text}
           </p>
         )}
 
@@ -249,7 +272,7 @@ export function ProductView({ name, tags, images, colors, sizes, variants, price
           disabled={colorSoldOut}
           onClick={() => void add(false)}
         >
-          {colorSoldOut ? 'Sold out' : variant ? 'Add to cart' : 'Choose size'}
+          {colorSoldOut ? 'Sold out' : adding === 'add' ? 'Adding…' : variant ? 'Add to cart' : 'Choose size'}
         </button>
       </div>
     </div>

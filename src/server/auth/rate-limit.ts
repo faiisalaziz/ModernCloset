@@ -18,6 +18,8 @@ export const LIMITS = {
   pincodeIp: (ip: string): Limit => ({ key: `pincode:ip:${ip}`, max: 60, windowMs: 10 * MIN }),
   stockAlertIp: (ip: string): Limit => ({ key: `stockalert:ip:${ip}`, max: 20, windowMs: HOUR }),
   stockAlertEmail: (email: string): Limit => ({ key: `stockalert:email:${email}`, max: 10, windowMs: HOUR }),
+  cartReadIp: (ip: string): Limit => ({ key: `cart:read:${ip}`, max: 300, windowMs: 5 * MIN }),
+  cartWriteIp: (ip: string): Limit => ({ key: `cart:write:${ip}`, max: 60, windowMs: MIN }),
 };
 
 export class RateLimitError extends Error {

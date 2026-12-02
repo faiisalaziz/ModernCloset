@@ -222,7 +222,7 @@ describe('create and update', () => {
     await saveVariants(p.id, [variant()]);
     const [v] = await loadVariants(p.id);
     const cart = await db.cart.create({ data: { sessionId: `t-${RUN}-${n}` } });
-    await db.cartItem.create({ data: { cartId: cart.id, variantId: v!.id, quantity: 1 } });
+    await db.cartItem.create({ data: { cartId: cart.id, variantId: v!.id, quantity: 1, priceSeen: v!.price } });
     const r = await saveVariants(p.id, [{ ...asDraft(v!), price: '1799' }]);
     expect(r).toMatchObject({ ok: true, notices: [expect.stringMatching(/1 cart/)] });
     await db.cart.delete({ where: { id: cart.id } });

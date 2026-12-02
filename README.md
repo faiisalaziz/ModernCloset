@@ -72,6 +72,7 @@ The full map is in `src/lib/permissions.ts`.
 | `npm run db:migrate` | Apply / create database migrations |
 | `npm run db:seed` | Add missing default settings, categories and colours (never overwrites) |
 | `npm run db:studio` | Browse the database in your browser |
+| `npm run carts:cleanup` | Delete guest carts untouched for 30 days (runs daily on Vercel via `vercel.json`) |
 | `npm run db:reset` | **Wipes** the dev database and re-applies everything |
 
 In development, emails (verification, password reset) are printed in the terminal running `npm run dev`.
@@ -84,11 +85,14 @@ In development, emails (verification, password reset) are printed in the termina
 | `/shop/<category-slug>` | One category and its subcategories (e.g. `/shop/jackets`) |
 | `/search?q=…` | Search results (typo-tolerant: "jaket" finds jackets) |
 | `/product/<slug>` | Product page: photos, sizes, pincode check, size guide, back-in-stock alerts |
+| `/cart` | The bag (also a slide-out drawer from the bag icon in the header) |
 
 - Shoppers only ever see products that are **Published**, whose launch date has passed, and whose category (and its parents) is active.
 - Filters and sort live in the URL (`/shop/tees?size=M&color=navy&max=1500&sort=price_asc`), so links can be shared.
 - Lists are cached; saving anything in the admin refreshes them at once, and scheduled launches appear within a minute.
 - Drafts, archived and not-yet-launched products are a 404 for shoppers. Staff with product access can open them to preview.
 - The pincode box checks **Admin › Pincodes**; the delivery estimate uses the `shipping.deliveryDaysMin` / `shipping.deliveryDaysMax` settings (3–7 days by default).
+- Cart: at most `cart.maxQtyPerItem` (default 5) of one item. Guest carts are kept 30 days. In production set
+  `CRON_SECRET` (a long random string) so the daily cleanup job can run.
 - Set `APP_URL` in `.env` to the real site address in production: canonical links and breadcrumbs use it.
 
