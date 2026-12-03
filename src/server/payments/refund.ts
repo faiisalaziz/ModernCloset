@@ -58,7 +58,7 @@ export async function refundPayment(paymentRowId: string, reason: string, opts: 
 }
 
 /** Sets a refund's status and, once a payment is fully refunded, the payment and order too. */
-async function applyRefundStatus(refundId: string, status: RefundStatus) {
+export async function applyRefundStatus(refundId: string, status: RefundStatus) {
   await db.$transaction(async (tx) => {
     const r = await tx.refund.findUniqueOrThrow({ where: { id: refundId }, include: { payment: true } });
     if (r.status === status) return;

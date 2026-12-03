@@ -29,6 +29,7 @@ export type ProductFormValues = {
   defaultMrp: string;
   defaultPrice: string;
   gstRateOverride: string;
+  hsnCode: string;
   seoTitle: string;
   seoDescription: string;
   sizeGuideId: string;
@@ -74,6 +75,7 @@ export function ProductForm({ initial, options }: { initial: ProductFormValues; 
   const [defaultPrice, setDefaultPrice] = useState(initial.defaultPrice);
   const [sizeGuideId, setSizeGuideId] = useState(initial.sizeGuideId);
   const [sizeGuideNote, setSizeGuideNote] = useState(initial.sizeGuideNote);
+  const [hsnCode, setHsnCode] = useState(initial.hsnCode);
   const [variants, setVariants] = useState(initial.variants);
   const [colors, setColors] = useState(options.colors);
 
@@ -96,6 +98,7 @@ export function ProductForm({ initial, options }: { initial: ProductFormValues; 
     activeVariantCount: variants.filter((v) => v.isActive).length,
     sizeGuideId,
     sizeGuideNote,
+    hsnCode,
   });
   const defaultOff = discountPercent(rupeesToPaise(defaultMrp), rupeesToPaise(defaultPrice));
 
@@ -230,6 +233,7 @@ export function ProductForm({ initial, options }: { initial: ProductFormValues; 
                   <li className={initial.imageCount ? styles.done : undefined}>{initial.imageCount ? '✓' : '○'} At least 1 image</li>
                   <li className={variants.some((v) => v.isActive) ? styles.done : undefined}>{variants.some((v) => v.isActive) ? '✓' : '○'} At least 1 active variant</li>
                   <li className={sizeGuideId || sizeGuideNote.trim() ? styles.done : undefined}>{sizeGuideId || sizeGuideNote.trim() ? '✓' : '○'} Size guide or a note</li>
+                  <li className={hsnCode.trim() ? styles.done : undefined}>{hsnCode.trim() ? '✓' : '○'} HSN code</li>
                 </ul>
                 {status === 'PUBLISHED' && problems.length > 0 && <p className={styles.cellError}>Can’t publish yet: {problems.join(' ')}</p>}
               </>
@@ -254,7 +258,18 @@ export function ProductForm({ initial, options }: { initial: ProductFormValues; 
           </section>
 
           <section className={styles.section} aria-labelledby="sec-gst">
-            <h2 id="sec-gst">GST override</h2>
+            <h2 id="sec-gst">GST and HSN</h2>
+            <TextField
+              name="hsnCode"
+              label="HSN code"
+              inputMode="numeric"
+              placeholder="6109"
+              maxLength={8}
+              value={hsnCode}
+              onChange={(e) => setHsnCode(e.target.value)}
+              error={errors.hsnCode}
+              hint="4, 6 or 8 digits, printed on GST invoices. E.g. 6109 T-shirts, 6205 shirts, 6201 jackets, 6203 trousers. Ask your CA if unsure."
+            />
             <TextField
               name="gstRateOverride"
               label="GST % for this product"

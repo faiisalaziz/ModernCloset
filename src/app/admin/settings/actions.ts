@@ -17,6 +17,7 @@ export async function saveSettingsAction(_prev: SettingsState, formData: FormDat
       state: get('state'),
       defaultGstPercent: get('defaultGstPercent'),
       pricesIncludeGst: formData.get('pricesIncludeGst') === 'on',
+      shippingTaxable: formData.get('shippingTaxable') === 'on',
       slabThreshold: get('slabThreshold'),
       slabLowPercent: get('slabLowPercent'),
       slabHighPercent: get('slabHighPercent'),

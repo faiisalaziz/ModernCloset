@@ -64,6 +64,15 @@ export const productInputSchema = z
     defaultMrp: optionalMoney('the MRP'),
     defaultPrice: optionalMoney('the selling price'),
     gstRateOverride: gstPercent,
+    // HSN for GST invoices: 4, 6 or 8 digits (e.g. 6109 for T-shirts). Required to publish.
+    hsnCode: z.preprocess(
+      blank,
+      z
+        .string()
+        .trim()
+        .regex(/^(\d{4}|\d{6}|\d{8})$/, { error: 'HSN codes are 4, 6 or 8 digits, e.g. 6109.' })
+        .optional(),
+    ),
     seoTitle: optionalText(70),
     seoDescription: optionalText(160),
     sizeGuideId: z.preprocess(blank, z.string().optional()),

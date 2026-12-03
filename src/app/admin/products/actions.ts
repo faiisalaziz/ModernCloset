@@ -47,6 +47,7 @@ function productFields(formData: FormData) {
     defaultMrp: get('defaultMrp'),
     defaultPrice: get('defaultPrice'),
     gstRateOverride: get('gstRateOverride'),
+    hsnCode: get('hsnCode'),
     seoTitle: get('seoTitle'),
     seoDescription: get('seoDescription'),
     sizeGuideId: get('sizeGuideId'),

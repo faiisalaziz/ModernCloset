@@ -232,6 +232,28 @@ any transition not listed there.
 - Compare app `Date`s only with columns the app writes (expiresAt, paidAt, capturedAt, startedAt…), not with
   DB-default timestamps; for DB-written times (RateLimit.windowStart) compare in SQL with `now()`.
 
+## Admin orders, refunds and invoices
+
+- Service: `src/server/orders/admin.ts` (list/search/filters via `parseOrderListQuery` + `orderListWhere`, CSV export,
+  `adminChangeOrderStatus`, `updateTracking`, `addOrderNote`). Actions in `src/app/admin/orders/actions.ts`.
+- **Every staff status change goes through `adminChangeOrderStatus`**: it checks `STAFF_TRANSITIONS` (in
+  `src/lib/orders/status.ts`, each with its permission), locks the order row, refuses stale forms (`from` must match),
+  SHIPPED needs courier + AWB (`COURIER_PATTERN`, `TRACKING_PATTERN`), and writes history + `logAudit` in the same
+  transaction. PAID and REFUNDED are never set by hand.
+- Cancel: PENDING → `releasePendingOrder(…, 'ADMIN')`; PAID/PROCESSING → CANCELLED, stock back as RETURN movements,
+  `RefundRequest` for the refundable amount. RETURNED can restock (RETURN movements) when ticked.
+- Refunds: `src/server/payments/admin-refund.ts`, `refunds.issue` (ADMIN only). Refundable = captured − PENDING/PROCESSED
+  refunds, checked under order + payment row locks (`checkRefundAmount`); one refund ≤ one payment's remainder;
+  `Refund.idempotencyKey` (one per form). Processed refunds update payment/order through `applyRefundStatus`.
+- Invoices: `src/server/invoices/` (`data.ts` builds from order snapshots + `Invoice.seller` snapshot, `pdf.ts` with
+  pdf-lib, "Rs." because the built-in font has no ₹, `words.ts` Indian amount in words). Routes:
+  `/api/orders/<n>/invoice` (owner or guest token via `findOrderForViewer`, else 404) and
+  `/api/admin/orders/<n>/invoice` (`orders.manage`). Packing slip: `/admin/orders/<n>/packing-slip`.
+- HSN: `Product.hsnCode` (required to publish), copied to `OrderItem.hsnCode` at checkout.
+  `gst.shippingTaxable` (default off) taxes shipping at the highest item rate; the invoice derives shipping GST as
+  order tax − item tax.
+- CSV output: `toCsv`/`csvCell` in `src/lib/csv.ts` (formula-safe). `Order.placedAt` is written by checkout (app time).
+
 ## Customer account
 
 - Pages under `src/app/(shop)/account/` (overview, orders, order detail, addresses, profile); guest tracking at
@@ -240,7 +262,7 @@ any transition not listed there.
   `orderNumber + userId`, addresses by `id + userId`). Another customer's id is "not found", never "forbidden".
   Actions in `account/actions.ts` start with `requireUser()` and pass only `user.id`.
 - Cancel (`cancelMyOrder`, `src/lib/orders/cancel-rules.ts`): PENDING → release reservation; PAID (not yet
-  PROCESSING) → CANCELLED, RESTOCK movements, `RefundRequest` (REQUESTED) for admin approval. Order row locked.
+  PROCESSING) → CANCELLED, RETURN movements, `RefundRequest` (REQUESTED) for admin approval. Order row locked.
 - `Order.cancelReason`: EXPIRED | CUSTOMER | REPLACED | ADMIN. Only EXPIRED orders may be revived by a late
   payment; others are refunded automatically (`mark-paid.ts`).
 - Address book uses the same rules as checkout (`addressSchema` + `checkDeliverable` in

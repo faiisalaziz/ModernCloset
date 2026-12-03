@@ -94,6 +94,11 @@ export default async function OrderPage({ params, searchParams }: Props) {
               <span>
                 {order.invoice ? `Invoice ${order.invoice.invoiceNumber}. ` : ''}We’ll email {order.email} when it ships.
               </span>
+              {order.invoice && (
+                <a href={`/api/orders/${order.orderNumber}/invoice${token ? `?t=${encodeURIComponent(token)}` : ''}`} download style={{ textDecoration: 'underline', fontSize: 14 }}>
+                  Download invoice (PDF)
+                </a>
+              )}
             </div>
           )}
 

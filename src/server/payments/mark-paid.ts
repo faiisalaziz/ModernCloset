@@ -102,7 +102,9 @@ export async function markOrderPaid(orderId: string, paymentRowId: string, payme
       if (!moved) throw new Error('Order changed while being marked paid'); // lock makes this unreachable
 
       const { invoiceNumber, financialYear } = await nextInvoiceNumber(tx, settings['invoice.prefix'], now);
-      await tx.invoice.create({ data: { orderId, invoiceNumber, financialYear, issuedAt: now } });
+      // The seller's details are frozen on the invoice, so later settings changes never alter it.
+      const seller = { name: settings['business.name'], gstin: settings['business.gstin'], address: settings['business.address'], state: settings['business.state'] };
+      await tx.invoice.create({ data: { orderId, invoiceNumber, financialYear, issuedAt: now, seller } });
 
       // The bought lines leave the bag (anything added since stays).
       const src = await tx.order.findUnique({ where: { id: orderId }, select: { sourceCartId: true } });

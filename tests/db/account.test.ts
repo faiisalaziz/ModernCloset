@@ -191,7 +191,7 @@ describe('cancelling', () => {
     expect(after.status).toBe('CANCELLED');
     expect(after.refundRequests).toEqual([expect.objectContaining({ status: 'REQUESTED', amount: o.grandTotal, requestedById: alice.id })]);
     expect(await stockOf(v.id)).toEqual({ stock: 10, reservedStock: 0 });
-    expect(await db.stockMovement.count({ where: { refId: o.id, reason: 'RESTOCK' } })).toBe(1);
+    expect(await db.stockMovement.count({ where: { refId: o.id, reason: 'RETURN' } })).toBe(1);
   });
 
   it('PROCESSING and SHIPPED can’t be cancelled here', async () => {

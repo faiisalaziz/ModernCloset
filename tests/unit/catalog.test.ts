@@ -138,12 +138,12 @@ describe('product validation', () => {
 });
 
 describe('publish rules', () => {
-  const ok = { imageCount: 1, activeVariantCount: 1, sizeGuideId: 'g1', sizeGuideNote: null };
+  const ok = { imageCount: 1, activeVariantCount: 1, sizeGuideId: 'g1', sizeGuideNote: null, hsnCode: '6109' };
 
   it('passes with image, active variant and size guide', () => expect(publishProblems(ok)).toEqual([]));
   it('a note instead of a size guide is fine', () => expect(publishProblems({ ...ok, sizeGuideId: null, sizeGuideNote: 'One size' })).toEqual([]));
   it('lists every missing thing', () => {
-    expect(publishProblems({ imageCount: 0, activeVariantCount: 0, sizeGuideId: null, sizeGuideNote: '  ' })).toHaveLength(3);
+    expect(publishProblems({ imageCount: 0, activeVariantCount: 0, sizeGuideId: null, sizeGuideNote: '  ', hsnCode: null })).toHaveLength(4);
   });
 });
 

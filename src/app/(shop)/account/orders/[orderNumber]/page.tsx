@@ -192,9 +192,12 @@ export default async function MyOrderPage({ params }: { params: Promise<{ orderN
             )}
           </div>
           <div className={styles.actions}>
-            <button type="button" className={`btn ${styles.small}`} disabled title="Invoices can be downloaded soon">
-              Download invoice
-            </button>
+            {order.invoice && (
+              // A plain link: the PDF route checks that this order is yours.
+              <a href={`/api/orders/${order.orderNumber}/invoice`} className={`btn ${styles.small}`} download>
+                Download invoice (PDF)
+              </a>
+            )}
             {canCancel && <CancelOrder orderNumber={order.orderNumber} paid={order.status === 'PAID'} />}
           </div>
           {!canCancel && ['PROCESSING', 'SHIPPED'].includes(order.status) && <p className={styles.hint}>Already being packed or shipped. Need help? Contact us.</p>}

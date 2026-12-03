@@ -37,13 +37,13 @@ export async function cancelMyOrder(userId: string, raw: unknown): Promise<Cance
       return { ok: true, refundRequested: false, message: 'Your order has been cancelled.' };
     }
 
-    // PAID, not yet packing: cancel now, put the stock back, and ask an admin to approve the refund.
+    // PAID, not yet packing: cancel now, put the stock back (RETURN movements), and ask an admin to approve the refund.
     await changeOrderStatus(tx, { id: order.id, status: 'PAID' }, 'CANCELLED', { note, changedById: userId, extra: { cancelReason: 'CUSTOMER' } });
     const items = await tx.orderItem.findMany({ where: { orderId: order.id }, select: { variantId: true, quantity: true }, orderBy: { variantId: 'asc' } });
     for (const i of items) {
       await tx.$executeRaw`UPDATE "ProductVariant" SET "stock" = "stock" + ${i.quantity}, "updatedAt" = now() WHERE "id" = ${i.variantId}`;
     }
-    await tx.stockMovement.createMany({ data: items.map((i) => ({ variantId: i.variantId, change: i.quantity, reason: 'RESTOCK' as const, refType: 'Order', refId: order.id, createdById: userId })) });
+    await tx.stockMovement.createMany({ data: items.map((i) => ({ variantId: i.variantId, change: i.quantity, reason: 'RETURN' as const, refType: 'Order', refId: order.id, createdById: userId })) });
     await tx.refundRequest.create({ data: { orderId: order.id, amount: order.grandTotal, reason, requestedById: userId } });
     return { ok: true, refundRequested: true, message: 'Your order has been cancelled. Your refund has been requested; we’ll email you once it’s on its way.' };
   });

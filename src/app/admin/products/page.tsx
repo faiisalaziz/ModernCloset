@@ -5,6 +5,7 @@ import { DataTable, type Column, type SearchParams } from '@/components/admin/Da
 import { EmptyState } from '@/components/admin/EmptyState';
 import { Button, SelectField } from '@/components/admin/Fields';
 import { imageUrl } from '@/lib/catalog/image-rules';
+import { db } from '@/lib/db';
 import { formatINR } from '@/lib/money';
 import { requirePermission } from '@/server/auth/session';
 import { listProducts, parseProductListQuery } from '@/server/catalog/products';
@@ -23,9 +24,11 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   await requirePermission('products.manage', { redirect: true });
   const raw = await searchParams;
   const query = parseProductListQuery(raw);
-  const [{ rows, total, threshold }, categories] = await Promise.all([
+  const [{ rows, total, threshold }, categories, missingHsn] = await Promise.all([
     listProducts(query),
     listCategoryOptions(),
+    // Published before HSN became required: their invoices would print without an HSN.
+    db.product.count({ where: { status: 'PUBLISHED', hsnCode: null } }),
   ]);
   const params: SearchParams = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
   const filtered = Boolean(query.q || query.categoryId || query.status || query.tag);
@@ -101,6 +104,13 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
           </Link>
         }
       />
+
+      {missingHsn > 0 && (
+        <p className={adminStyles.alert} role="status">
+          {missingHsn} published product{missingHsn === 1 ? ' has' : 's have'} no HSN code. GST invoices need one: open {missingHsn === 1 ? 'it' : 'each'} and add the HSN.{' '}
+          <Link href="/admin/products?status=PUBLISHED">Show published products</Link>
+        </p>
+      )}
 
       <form className={adminStyles.filters} method="get" aria-label="Filter products">
         {query.q && <input type="hidden" name="q" value={query.q} />}

@@ -49,6 +49,7 @@ function productData(p: z.infer<typeof productInputSchema>) {
     defaultMrp: p.defaultMrp ?? null,
     defaultPrice: p.defaultPrice ?? null,
     gstRateOverride: p.gstRateOverride ?? null,
+    hsnCode: p.hsnCode ?? null,
     seoTitle: p.seoTitle ?? null,
     seoDescription: p.seoDescription ?? null,
     sizeGuideId: p.sizeGuideId ?? null,
@@ -80,10 +81,11 @@ async function publishFacts(tx: Tx, productId: string) {
     select: {
       sizeGuideId: true,
       sizeGuideNote: true,
+      hsnCode: true,
       _count: { select: { images: true, variants: { where: { isActive: true } } } },
     },
   });
-  return { imageCount: p._count.images, activeVariantCount: p._count.variants, sizeGuideId: p.sizeGuideId, sizeGuideNote: p.sizeGuideNote };
+  return { imageCount: p._count.images, activeVariantCount: p._count.variants, sizeGuideId: p.sizeGuideId, sizeGuideNote: p.sizeGuideNote, hsnCode: p.hsnCode };
 }
 
 function toResult(e: unknown): SaveResult {
@@ -411,6 +413,7 @@ export async function duplicateProduct(id: string, actor: Actor): Promise<{ ok: 
         defaultMrp: source.defaultMrp,
         defaultPrice: source.defaultPrice,
         gstRateOverride: source.gstRateOverride,
+        hsnCode: source.hsnCode,
         seoTitle: source.seoTitle,
         seoDescription: source.seoDescription,
         sizeGuideId: source.sizeGuideId,

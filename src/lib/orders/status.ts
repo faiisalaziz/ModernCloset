@@ -51,3 +51,45 @@ export const STATUS_LABELS: Record<OrderStatus, string> = {
   RETURN_REQUESTED: 'Return requested',
   RETURNED: 'Returned',
 };
+
+// ───────── Staff actions ─────────
+// The status changes staff may make by hand, and the permission each needs. Every one must also be in
+// ALLOWED_TRANSITIONS (a unit test checks). PAID and REFUNDED are never set by hand: only a verified
+// payment makes an order PAID, and only processed refunds make it REFUNDED.
+
+export type StaffPermission = 'orders.manage' | 'returns.manage';
+
+export type StaffTransition = {
+  from: OrderStatus;
+  to: OrderStatus;
+  permission: StaffPermission;
+  label: string;
+  /** SHIPPED needs a courier and a tracking (AWB) number. */
+  needsTracking?: boolean;
+};
+
+export const STAFF_TRANSITIONS: readonly StaffTransition[] = [
+  { from: 'PAID', to: 'PROCESSING', permission: 'orders.manage', label: 'Start packing' },
+  { from: 'PROCESSING', to: 'SHIPPED', permission: 'orders.manage', label: 'Mark shipped', needsTracking: true },
+  { from: 'SHIPPED', to: 'DELIVERED', permission: 'orders.manage', label: 'Mark delivered' },
+  // Cancelling releases (unpaid) or restocks (paid) the items; a paid order then needs a refund.
+  { from: 'PENDING', to: 'CANCELLED', permission: 'orders.manage', label: 'Cancel order' },
+  { from: 'PAID', to: 'CANCELLED', permission: 'orders.manage', label: 'Cancel order' },
+  { from: 'PROCESSING', to: 'CANCELLED', permission: 'orders.manage', label: 'Cancel order' },
+  { from: 'SHIPPED', to: 'RETURN_REQUESTED', permission: 'returns.manage', label: 'Return requested' },
+  { from: 'DELIVERED', to: 'RETURN_REQUESTED', permission: 'returns.manage', label: 'Return requested' },
+  { from: 'RETURN_REQUESTED', to: 'RETURNED', permission: 'returns.manage', label: 'Return received' },
+  { from: 'RETURN_REQUESTED', to: 'DELIVERED', permission: 'returns.manage', label: 'Reject return' },
+];
+
+export function staffTransition(from: OrderStatus, to: OrderStatus): StaffTransition | undefined {
+  return STAFF_TRANSITIONS.find((t) => t.from === from && t.to === to);
+}
+
+export function staffTransitionsFrom(from: OrderStatus): StaffTransition[] {
+  return STAFF_TRANSITIONS.filter((t) => t.from === from);
+}
+
+/** Courier and AWB rules (the AWB goes into tracking links, so only safe characters). */
+export const COURIER_PATTERN = /^[\p{L}\p{N} .&'()-]{2,60}$/u;
+export const TRACKING_PATTERN = /^[A-Za-z0-9-]{4,40}$/;

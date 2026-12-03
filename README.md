@@ -148,6 +148,27 @@ failures, late payments and refunds.
   failed refund).
 - The dev server log prints the confirmation and refund emails.
 
+## Orders (admin)
+
+**Admin › Orders** (`/admin/orders`, STAFF and ADMIN):
+- Tabs and filters by status and date (India time), search by order number, email, phone, name, invoice number
+  or AWB, sortable columns, and **Export CSV** of the current filters (up to 10,000 orders; recorded in the audit log).
+- Order page: items with HSN and GST, customer and address, payments and refunds, full history, internal notes
+  (staff only), **Packing slip** (printable, no prices) and **Invoice PDF**.
+- Status buttons show only the changes allowed from the current status (`src/lib/orders/status.ts`):
+  Start packing → Mark shipped (courier + AWB required; the customer gets an email with a tracking link) →
+  Mark delivered; returns: Return requested → Return received (optionally back into stock) or Reject return.
+- **Cancel**: unpaid orders release their held stock; paid orders put the stock back (RETURN movements) and open a
+  refund request. Admins can tick "Refund the full amount now".
+- **Refunds (admins only)**: full or partial, never more than was paid minus earlier refunds (checked on the
+  server). Each refund goes to Razorpay at once; a failure is shown and listed in **Payment issues**.
+- Customers download their GST invoice from **Account › Orders**; guests from their order link. Invoices exist
+  once the payment is confirmed.
+
+**Before going live:** every product needs an **HSN code** (Products › edit › GST and HSN; required to publish).
+The products list warns about published products without one. Optional setting: **Settings › Tax › Charge GST
+on shipping** (off by default; ask your CA).
+
 ## Background jobs
 
 | Job | Schedule | What it does |

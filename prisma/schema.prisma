@@ -110,6 +110,8 @@ model User {
   couponRedemptions CouponRedemption[]
   statusChanges     OrderStatusHistory[]
   refundRequests    RefundRequest[]      @relation("RefundRequestedBy")
+  refundsIssued     Refund[]             @relation("RefundCreatedBy")
+  orderNotes        OrderNote[]
   refundDecisions   RefundRequest[]      @relation("RefundDecidedBy")
   stockMovements    StockMovement[]
   auditLogs         AuditLog[]
@@ -223,6 +225,8 @@ model Product {
   status           ProductStatus @default(DRAFT)
   tags             ProductTag[]
   gstRateOverride  Int? // basis points; null = use the default GST setting
+  // HSN code for GST invoices (4, 6 or 8 digits). Required to publish.
+  hsnCode          String?
   seoTitle         String?
   seoDescription   String?
   launchAt         DateTime?
@@ -416,6 +420,7 @@ model Order {
   couponRedemption CouponRedemption?
   paymentIssues    PaymentIssue[]
   refundRequests   RefundRequest[]
+  internalNotes    OrderNote[]
 
   @@index([userId])
   @@index([email])
@@ -435,6 +440,7 @@ model OrderItem {
   size         String
   colorName    String
   imageUrl     String?
+  hsnCode      String? // snapshot from the product at checkout
   mrp          Int      @default(0) // paise, at checkout
   unitPrice    Int // paise
   quantity     Int
@@ -599,6 +605,21 @@ model RefundRequest {
   @@index([status, createdAt])
 }
 
+// Staff-only notes on an order (never shown to the customer).
+model OrderNote {
+  id        String   @id @default(cuid())
+  orderId   String
+  authorId  String?
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  order  Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  author User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+}
+
 model WebhookEvent {
   id          String    @id @default(cuid())
   eventId     String    @unique // provider's event ID: a repeat delivery hits this unique key
@@ -619,11 +640,15 @@ model Refund {
   razorpayRefundId String?      @unique
   status           RefundStatus @default(PENDING)
   reason           String?
+  // Admin refunds: who issued it, and a per-submit key so a double click can't refund twice.
+  createdById      String?
+  idempotencyKey   String?      @unique
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
 
-  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
-  order   Order   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  payment   Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  createdBy User?   @relation("RefundCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([paymentId])
   @@index([orderId])
@@ -784,6 +809,8 @@ model Invoice {
   financialYear String // "2026-27"
   orderId       String   @unique
   issuedAt      DateTime @default(now())
+  // Seller details as they were when the invoice was issued (name, address, GSTIN, state).
+  seller        Json?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 

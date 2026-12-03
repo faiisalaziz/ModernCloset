@@ -30,6 +30,7 @@ export default async function NewProductPage() {
           defaultMrp: '',
           defaultPrice: '',
           gstRateOverride: '',
+          hsnCode: '',
           seoTitle: '',
           seoDescription: '',
           sizeGuideId: '',

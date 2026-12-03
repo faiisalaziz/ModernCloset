@@ -27,7 +27,7 @@ export function SettingsForm({ initial, states }: { initial: SettingsFormValues;
 
   const errors = state.ok ? {} : (state.errors ?? {});
   const set = <K extends keyof SettingsFormValues>(k: K) => (v: SettingsFormValues[K]) => setValues((s) => ({ ...s, [k]: v }));
-  const text = (k: Exclude<keyof SettingsFormValues, 'pricesIncludeGst'>) => ({
+  const text = (k: Exclude<keyof SettingsFormValues, 'pricesIncludeGst' | 'shippingTaxable'>) => ({
     name: k,
     value: values[k],
     error: errors[k],
@@ -69,6 +69,12 @@ export function SettingsForm({ initial, states }: { initial: SettingsFormValues;
           label="Prices include GST (the price on the tag is what the customer pays)"
           checked={values.pricesIncludeGst}
           onChange={(e) => set('pricesIncludeGst')(e.target.checked)}
+        />
+        <CheckboxField
+          name="shippingTaxable"
+          label="Charge GST on shipping (at the highest rate among the order’s items). Ask your CA."
+          checked={values.shippingTaxable}
+          onChange={(e) => set('shippingTaxable')(e.target.checked)}
         />
       </section>
 

@@ -37,6 +37,7 @@ describe('settings validation', () => {
     state: 'Maharashtra',
     defaultGstPercent: '5',
     pricesIncludeGst: true,
+    shippingTaxable: false,
     slabThreshold: '2500',
     slabLowPercent: '5',
     slabHighPercent: '18',

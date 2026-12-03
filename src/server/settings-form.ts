@@ -16,6 +16,7 @@ export type SettingsFormValues = {
   state: string;
   defaultGstPercent: string;
   pricesIncludeGst: boolean;
+  shippingTaxable: boolean;
   slabThreshold: string;
   slabLowPercent: string;
   slabHighPercent: string;
@@ -58,6 +59,7 @@ export const settingsFormSchema = z
     state: z.string().trim(),
     defaultGstPercent: pct('the default GST rate'),
     pricesIncludeGst: z.boolean(),
+    shippingTaxable: z.boolean(),
     slabThreshold: rupees('the slab limit', { allowZero: false }),
     slabLowPercent: pct('the lower rate'),
     slabHighPercent: pct('the higher rate'),
@@ -97,6 +99,7 @@ export function formToSettings(v: z.infer<typeof settingsFormSchema>): Partial<S
     'business.state': v.state ? findState(v.state)!.name : '',
     'gst.defaultRateBps': v.defaultGstPercent,
     'gst.pricesIncludeGst': v.pricesIncludeGst,
+    'gst.shippingTaxable': v.shippingTaxable,
     'gst.slabs': [
       { upToPaise: v.slabThreshold, rateBps: v.slabLowPercent },
       { upToPaise: null, rateBps: v.slabHighPercent },
@@ -122,6 +125,7 @@ export function settingsToForm(s: Settings): SettingsFormValues {
     state: s['business.state'],
     defaultGstPercent: pctText(s['gst.defaultRateBps']),
     pricesIncludeGst: s['gst.pricesIncludeGst'],
+    shippingTaxable: s['gst.shippingTaxable'],
     slabThreshold: paiseToRupeesInput(low.upToPaise),
     slabLowPercent: pctText(low.rateBps),
     slabHighPercent: pctText(high.rateBps),

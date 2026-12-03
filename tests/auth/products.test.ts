@@ -234,9 +234,9 @@ describe('publish rules', () => {
     const p = await newProduct();
     const r = await products.setProductsStatus([p.id], 'PUBLISHED', admin);
     expect(r.updated).toBe(0);
-    expect(r.failed[0]?.problems).toHaveLength(3);
+    expect(r.failed[0]?.problems).toHaveLength(4);
 
-    await saveVariants(p.id, [variant()], { sizeGuideNote: 'One size' });
+    await saveVariants(p.id, [variant()], { sizeGuideNote: 'One size', hsnCode: '6109' });
     await db.productImage.create({ data: { productId: p.id, url: 'https://res.cloudinary.com/x/image/upload/a.jpg', publicId: `t/${p.id}/a` } });
     expect(await products.setProductsStatus([p.id], 'PUBLISHED', admin)).toEqual({ updated: 1, failed: [] });
     expect(await db.auditLog.count({ where: { entityId: p.id, action: 'product.status' } })).toBe(1);
@@ -244,11 +244,11 @@ describe('publish rules', () => {
 
   it('the form can’t deactivate the last variant of a published product', async () => {
     const p = await newProduct();
-    await saveVariants(p.id, [variant()], { sizeGuideNote: 'One size' });
+    await saveVariants(p.id, [variant()], { sizeGuideNote: 'One size', hsnCode: '6109' });
     await db.productImage.create({ data: { productId: p.id, url: 'u', publicId: `t/${p.id}/b` } });
     await products.setProductsStatus([p.id], 'PUBLISHED', admin);
     const [v] = await loadVariants(p.id);
-    const r = await saveVariants(p.id, [{ ...asDraft(v!), isActive: false }], { status: 'PUBLISHED', sizeGuideNote: 'One size' });
+    const r = await saveVariants(p.id, [{ ...asDraft(v!), isActive: false }], { status: 'PUBLISHED', sizeGuideNote: 'One size', hsnCode: '6109' });
     expect(r).toMatchObject({ ok: false, message: expect.stringMatching(/active variant/) });
   });
 });

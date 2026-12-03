@@ -54,3 +54,24 @@ export function parseCsv(input: string): CsvResult {
   endRow();
   return { rows };
 }
+
+// ───────── Writing ─────────
+
+export type CsvCell = string | number | null | undefined;
+
+/**
+ * One cell, safe for Excel / Google Sheets: text starting with = + - @ (or a tab / carriage return)
+ * would run as a formula, so it gets a leading apostrophe. Numbers are written as numbers.
+ */
+export function csvCell(value: CsvCell): string {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'number') return Number.isFinite(value) ? String(value) : '';
+  let s = value;
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/** Rows → CSV text (CRLF line ends, as spreadsheets expect). */
+export function toCsv(rows: CsvCell[][]): string {
+  return rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}

@@ -6,6 +6,7 @@ export type PublishFacts = {
   activeVariantCount: number;
   sizeGuideId: string | null | undefined;
   sizeGuideNote: string | null | undefined;
+  hsnCode: string | null | undefined;
 };
 
 export function publishProblems(f: PublishFacts): string[] {
@@ -15,5 +16,6 @@ export function publishProblems(f: PublishFacts): string[] {
   if (!f.sizeGuideId && !f.sizeGuideNote?.trim()) {
     problems.push('Choose a size guide, or add a note saying none applies (e.g. "One size").');
   }
+  if (!f.hsnCode?.trim()) problems.push('Add the HSN code (needed on GST invoices).');
   return problems;
 }

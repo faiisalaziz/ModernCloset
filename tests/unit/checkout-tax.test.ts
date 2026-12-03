@@ -147,3 +147,25 @@ describe('order numbers and checkout input', () => {
     expect(createOrderSchema.safeParse({ ...body, address: { ...body.address, shipping: 0 } }).success).toBe(false);
   });
 });
+
+describe('GST on shipping (optional setting)', () => {
+  it('is off by default: no tax on shipping', () => {
+    const p = priceOrder([line(100_000)], 'Karnataka', null, rules);
+    expect(p.shippingGst.amount).toBe(0);
+    expect(p.taxTotal).toBe(p.lines[0]!.gstAmount);
+  });
+  it('uses the highest item rate and keeps the total when prices include GST', () => {
+    const off = priceOrder([line(100_000), line(300_000)], 'Karnataka', 9_900, rules);
+    const on = priceOrder([line(100_000), line(300_000)], 'Karnataka', 9_900, { ...rules, shippingTaxable: true });
+    expect(on.shippingGst.rate).toBe(1800);
+    expect(on.shippingGst.amount + on.shippingGst.taxableValue).toBe(9_900);
+    expect(on.taxTotal).toBe(off.taxTotal + on.shippingGst.amount);
+    expect(on.cgst + on.sgst + on.igst).toBe(on.taxTotal);
+    expect(on.grandTotal).toBe(off.grandTotal);
+  });
+  it('adds the shipping GST on top when prices exclude GST (other state → IGST)', () => {
+    const p = priceOrder([line(100_000)], 'Goa', null, { ...rules, pricesIncludeGst: false, shippingTaxable: true });
+    expect(p.shippingGst).toMatchObject({ rate: 500, amount: 495, igst: 495, cgst: 0 });
+    expect(p.grandTotal).toBe(100_000 + 5_000 + 9_900 + 495);
+  });
+});

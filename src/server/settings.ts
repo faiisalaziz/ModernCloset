@@ -18,6 +18,8 @@ export const SETTING_SCHEMAS = {
   'gst.defaultRateBps': bps,
   /** Catalogue prices include GST (usual in India). */
   'gst.pricesIncludeGst': z.boolean(),
+  /** Charge GST on the shipping fee too, at the highest rate among the order's items. Ask your CA. */
+  'gst.shippingTaxable': z.boolean(),
   'shipping.flatFeePaise': paise,
   /** Orders at or above this subtotal ship free; null = never free. */
   'shipping.freeAbovePaise': paise.nullable(),
@@ -54,6 +56,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ],
   'gst.defaultRateBps': 500,
   'gst.pricesIncludeGst': true,
+  'gst.shippingTaxable': false,
   'shipping.flatFeePaise': 9_900, // ₹99
   'shipping.freeAbovePaise': 149_900, // free from ₹1,499
   'shipping.deliveryDaysMin': 3,

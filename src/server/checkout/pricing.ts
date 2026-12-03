@@ -17,6 +17,8 @@ export type PricingRules = {
   slabs: GstSlab[];
   defaultRateBps: number;
   pricesIncludeGst: boolean;
+  /** GST on shipping at the highest item rate (a composite supply). Off by default. */
+  shippingTaxable?: boolean;
   businessState: string;
   flatShippingFee: number;
   freeShippingFrom: number | null;
@@ -37,6 +39,8 @@ export type OrderPricing = {
   subtotal: number;
   discount: number;
   shipping: number;
+  /** GST on the shipping fee (0 unless shippingTaxable), already counted in taxTotal and the splits. */
+  shippingGst: { rate: number; amount: number; taxableValue: number; cgst: number; sgst: number; igst: number };
   taxableTotal: number;
   cgst: number;
   sgst: number;
@@ -82,18 +86,28 @@ export function priceOrder(lines: PricingLine[], shipState: string, pincodeCharg
 
   const sum = (f: (l: PricedLine) => number) => priced.reduce((s, l) => s + f(l), 0);
   const subtotal = sum((l) => l.lineTotal);
-  const taxTotal = sum((l) => l.gstAmount);
   const shipping = shippingCharge(subtotal, pincodeCharge, rules);
   const discount = 0; // coupons come later
+
+  // Shipping GST (optional): the highest rate among the items, inclusive/exclusive like the items.
+  let shippingGst = { rate: 0, amount: 0, taxableValue: shipping, cgst: 0, sgst: 0, igst: 0 };
+  if (rules.shippingTaxable && shipping > 0 && priced.length) {
+    const rate = Math.max(...priced.map((l) => l.gstRate));
+    const g = gstForLine(shipping, rate, rules.pricesIncludeGst);
+    shippingGst = { rate, amount: g.gstAmount, taxableValue: g.taxableValue, ...splitGst(g.gstAmount, intraState) };
+  }
+  const taxTotal = sum((l) => l.gstAmount) + shippingGst.amount;
   return {
     lines: priced,
     subtotal,
     discount,
     shipping,
+    shippingGst,
+    // Taxable value of the goods only; the shipping part is in shippingGst.
     taxableTotal: sum((l) => l.taxableValue),
-    cgst: sum((l) => l.cgst),
-    sgst: sum((l) => l.sgst),
-    igst: sum((l) => l.igst),
+    cgst: sum((l) => l.cgst) + shippingGst.cgst,
+    sgst: sum((l) => l.sgst) + shippingGst.sgst,
+    igst: sum((l) => l.igst) + shippingGst.igst,
     taxTotal,
     // Inclusive prices already contain the GST; exclusive prices have it added.
     grandTotal: subtotal - discount + shipping + (rules.pricesIncludeGst ? 0 : taxTotal),

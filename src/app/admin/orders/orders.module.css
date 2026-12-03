@@ -1,0 +1,361 @@
+/* Admin › Orders (list, detail, packing slip). Uses the site's design tokens. */
+
+.orderLink {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.customer {
+  display: grid;
+  gap: 2px;
+}
+
+.customer small {
+  color: var(--mute);
+  font-size: 12px;
+}
+
+.statusCell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.status {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font: 600 12px var(--sans);
+  white-space: nowrap;
+  background: var(--sand);
+}
+
+.tone_go { background: #e6f4ea; color: #1d5c32; }
+.tone_info { background: #e6effa; color: #1f4c80; }
+.tone_done { background: #eef0ec; color: #3d4a3a; }
+.tone_wait { background: var(--sand); color: var(--ink); }
+.tone_warn { background: #fff3dc; color: #7a4d00; }
+.tone_bad { background: #fbe9e7; color: #8a2a1c; }
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.tabs a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 7px 14px;
+  border: 1px solid color-mix(in srgb, var(--stone) 70%, transparent);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 14px;
+}
+
+.tabs a span {
+  color: var(--mute);
+  font-size: 12px;
+}
+
+.tabs a[aria-current='page'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.tabs a[aria-current='page'] span {
+  color: color-mix(in srgb, #fff 70%, transparent);
+}
+
+/* ---------- Detail ---------- */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 1080px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.col {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.panel {
+  padding: 20px;
+  background: #fff;
+  border: 1px solid color-mix(in srgb, var(--stone) 70%, transparent);
+  border-radius: 16px;
+  min-width: 0;
+}
+
+.panel h2 {
+  margin: 0 0 14px;
+  font: 700 20px var(--serif);
+}
+
+.panel h3 {
+  margin: 16px 0 8px;
+  font: 600 12px var(--sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: -12px 0 20px;
+  color: var(--mute);
+  font-size: 14px;
+}
+
+.items {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.items th,
+.items td {
+  padding: 10px 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--stone) 60%, transparent);
+  text-align: left;
+  vertical-align: top;
+}
+
+.items th {
+  font: 600 11px var(--sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.items .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.thumb {
+  width: 44px;
+  height: 55px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: var(--bone);
+}
+
+.itemName {
+  display: flex;
+  gap: 10px;
+}
+
+.itemName small {
+  display: block;
+  color: var(--mute);
+  font-size: 12px;
+}
+
+.sums {
+  display: grid;
+  gap: 6px;
+  max-width: 320px;
+  margin: 14px 0 0 auto;
+  font-size: 14px;
+}
+
+.sums div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sums .grand {
+  padding-top: 8px;
+  border-top: 1px solid var(--ink);
+  font-weight: 700;
+}
+
+.kv {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.kv small {
+  color: var(--mute);
+}
+
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.timeline li {
+  padding-left: 14px;
+  border-left: 2px solid var(--sand);
+}
+
+.timeline small {
+  display: block;
+  color: var(--mute);
+  font-size: 12px;
+}
+
+.form {
+  display: grid;
+  gap: 12px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.note {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bone);
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.note small {
+  display: block;
+  margin-top: 6px;
+  color: var(--mute);
+  font-size: 12px;
+  white-space: normal;
+}
+
+.list {
+  display: grid;
+  gap: 10px;
+}
+
+.err {
+  margin: 0;
+  color: #a3261a;
+  font-size: 14px;
+}
+
+.ok {
+  margin: 0;
+  color: #1d5c32;
+  font-size: 14px;
+}
+
+.hint {
+  margin: 0;
+  color: var(--mute);
+  font-size: 13px;
+}
+
+/* ---------- Packing slip (printed on A4/A5, no prices) ---------- */
+.slip {
+  max-width: 760px;
+  padding: 28px;
+  background: #fff;
+  border: 1px solid color-mix(in srgb, var(--stone) 70%, transparent);
+  border-radius: 16px;
+  color: #111;
+}
+
+.slipHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.slipHead h1 {
+  margin: 0;
+  font: 800 28px var(--serif);
+}
+
+.slipAddr {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 20px;
+  font-size: 14px;
+}
+
+.slipAddr p {
+  margin: 4px 0 0;
+  line-height: 1.45;
+}
+
+.check {
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid #111;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.printBar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+@media print {
+  :global(body *) {
+    visibility: hidden;
+  }
+
+  .slip,
+  .slip * {
+    visibility: visible;
+  }
+
+  .slip {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: none;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+  }
+
+  .printBar {
+    display: none;
+  }
+}
+
+.dangerBtn {
+  border-color: #a3261a;
+  color: #a3261a;
+}
+
+.dangerBtn:hover {
+  color: #fff;
+}
+
+.dangerBtn::before {
+  background: #a3261a;
+}
