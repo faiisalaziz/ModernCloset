@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { Bodoni_Moda, Inter } from 'next/font/google';
 import '../styles.css';
+import { indexingAllowed } from '@/lib/seo';
 import { siteUrl } from '@/lib/site';
 
 const bodoni = Bodoni_Moda({ subsets: ['latin'], axes: ['opsz'], variable: '--font-bodoni', display: 'swap' });
@@ -11,6 +12,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: 'Modern Closet', template: '%s · Modern Closet' },
   description: "Modern Closet: men's clothing for the way you actually live.",
+  applicationName: 'Modern Closet',
+  openGraph: { type: 'website', siteName: 'Modern Closet', locale: 'en_IN' },
+  twitter: { card: 'summary_large_image' },
+  // Deploys that may not be indexed (local, previews) say noindex on every page too, not just in robots.txt.
+  robots: indexingAllowed() ? undefined : { index: false, follow: false },
 };
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1 };

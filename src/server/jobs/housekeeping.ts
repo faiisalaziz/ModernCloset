@@ -4,6 +4,7 @@
 import { Prisma } from '@/generated/prisma/client';
 import { db } from '@/lib/db';
 import { deleteStaleGuestCarts } from '@/server/cart/cleanup';
+import { deleteOldMessages } from '@/server/content/contact';
 
 const DAY = 24 * 60 * 60_000;
 
@@ -26,5 +27,7 @@ export async function housekeeping(now = new Date()) {
       data: { props: Prisma.DbNull, propsEncrypted: null },
     })
   ).count;
-  return { guestCarts, authTokens, webhookEvents, rateLimits, jobRuns, emailsDeleted, emailsCleared };
+  // Contact messages: handled ones are kept 180 days.
+  const contactMessages = await deleteOldMessages(now);
+  return { guestCarts, authTokens, webhookEvents, rateLimits, jobRuns, emailsDeleted, emailsCleared, contactMessages };
 }

@@ -118,6 +118,8 @@ model User {
   returnRequests    ReturnRequest[]
   returnsDecided    ReturnRequest[]      @relation("ReturnDecidedBy")
   reviewsModerated  Review[]             @relation("ReviewModeratedBy")
+  contactMessages   ContactMessage[]     @relation("ContactFrom")
+  contactsHandled   ContactMessage[]     @relation("ContactHandledBy")
   refundDecisions   RefundRequest[]      @relation("RefundDecidedBy")
   stockMovements    StockMovement[]
   auditLogs         AuditLog[]
@@ -1085,6 +1087,73 @@ model ServiceablePincode {
   updatedAt      DateTime @updatedAt
 
   @@index([state])
+}
+
+// ───────────────────────── Stores, contact, newsletter ─────────────────────────
+
+// Physical shops shown on /stores. Edited in Admin › Stores.
+model Store {
+  id        String   @id @default(cuid())
+  name      String
+  line1     String
+  line2     String?
+  city      String
+  state     String
+  pincode   String
+  phone     String?
+  hours     String? // free text, one line per day range, e.g. "Mon–Sat 11 am – 9 pm"
+  mapUrl    String? // https link to the shop on a map (opened in a new tab, never embedded)
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+enum ContactStatus {
+  NEW
+  HANDLED
+}
+
+// Messages from the contact form. Handled ones are deleted after 180 days (housekeeping).
+model ContactMessage {
+  id          String        @id @default(cuid())
+  name        String
+  email       String
+  phone       String?
+  topic       String // code from CONTACT_TOPICS
+  orderNumber String?
+  message     String
+  userId      String? // logged-in sender
+  ipHash      String? // HMAC of the IP, for abuse checks only
+  status      ContactStatus @default(NEW)
+  handledById String?
+  handledAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  user      User? @relation("ContactFrom", fields: [userId], references: [id], onDelete: SetNull)
+  handledBy User? @relation("ContactHandledBy", fields: [handledById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([userId])
+  @@index([handledById])
+}
+
+// "Get first access to every drop" sign-ups. Stored only: no marketing email is sent yet.
+model NewsletterSignup {
+  id             String    @id @default(cuid())
+  email          String    @unique // lower-case (CHECK)
+  consentText    String // exactly what they agreed to
+  consentAt      DateTime
+  source         String // "home", "footer"
+  ipHash         String?
+  unsubscribedAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([createdAt])
 }
 
 model Setting {

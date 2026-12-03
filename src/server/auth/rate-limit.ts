@@ -26,6 +26,9 @@ export const LIMITS = {
   paymentIp: (ip: string): Limit => ({ key: `payment:ip:${ip}`, max: 30, windowMs: 10 * MIN }),
   trackIp: (ip: string): Limit => ({ key: `track:ip:${ip}`, max: 10, windowMs: 15 * MIN }),
   trackOrder: (orderNumber: string): Limit => ({ key: `track:order:${orderNumber}`, max: 5, windowMs: 15 * MIN }),
+  contactIp: (ip: string): Limit => ({ key: `contact:ip:${ip}`, max: 5, windowMs: HOUR }),
+  contactEmail: (email: string): Limit => ({ key: `contact:email:${email}`, max: 3, windowMs: HOUR }),
+  newsletterIp: (ip: string): Limit => ({ key: `newsletter:ip:${ip}`, max: 10, windowMs: HOUR }),
 };
 
 export class RateLimitError extends Error {

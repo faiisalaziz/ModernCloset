@@ -840,6 +840,29 @@ img {
   font-size: 18px;
   font-weight: 600;
 }
+.newsletter__side {
+  display: grid;
+  gap: 12px;
+}
+.newsletter__note {
+  margin: 0;
+  padding-left: 24px;
+  font-size: 13px;
+  opacity: 0.85;
+}
+.newsletter__note a {
+  color: inherit;
+  text-decoration: underline;
+}
+/* Honeypot: off-screen for people, still filled in by bots. */
+.newsletter__form .newsletter__trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  min-width: 0;
+  height: 1px;
+  overflow: hidden;
+}
 
 /* ---------- Footer ---------- */
 .footer {
@@ -853,6 +876,40 @@ img {
   line-height: 0.8;
   letter-spacing: -0.04em;
   margin: 0;
+}
+.footer__cols {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  margin-bottom: 48px;
+}
+.footer__cols h2 {
+  margin: 0 0 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.footer__cols ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+.footer__cols a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .footer__cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.footer__addr {
+  max-width: 48ch;
 }
 .footer__row {
   display: flex;

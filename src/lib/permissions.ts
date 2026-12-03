@@ -21,7 +21,8 @@ export const PERMISSIONS = [
   'audit.view',
   'jobs.manage', // see background jobs and run them now (ADMIN only)
   'emails.manage', // the email log, retrying failed emails, template previews (ADMIN only)
-  'content.manage', // homepage announcement bar, hero text and featured collections (ADMIN only)
+  'content.manage', // homepage announcement bar, hero text, featured collections and the store locator (ADMIN only)
+  'messages.manage', // contact-form messages
   'reports.view', // sales, GST, refunds and stock-value reports, and money on the dashboard (ADMIN only)
 ] as const;
 
@@ -37,6 +38,7 @@ const STAFF: readonly Permission[] = [
   'returns.manage',
   'reviews.manage',
   'customers.view',
+  'messages.manage',
 ];
 
 const ROLE_PERMISSIONS: Record<Role, ReadonlySet<Permission>> = {

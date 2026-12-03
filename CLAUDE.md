@@ -329,6 +329,25 @@ any transition not listed there.
   in JSON-LD. Cart/checkout still refuse it (they use launched-only visibility). Launch notices reuse
   `BackInStockRequest`; `queueBackInStock` waits for `launchAt`.
 
+## Content pages, contact, stores, SEO
+
+- Pages in `src/app/(shop)/` (about, contact, faq, stores, privacy, terms, shipping-policy, returns-policy,
+  cancellation-policy); the list lives in `src/lib/content/pages.ts` (footer, sitemap, policy menu). Policies quote
+  `policyFacts()` (`src/server/content/policies.ts`, from Settings), never hard-coded numbers; unknowns use `<Todo>`.
+  When behaviour changes (returns, shipping, cancellation), update the policy text too. Bump `POLICIES_UPDATED`.
+- Contact + newsletter: `src/server/content/contact.ts`, rules in `src/lib/contact/rules.ts`, actions in
+  `src/app/actions/public.ts`. Strict Zod, rate limits (`LIMITS.contact*`, `newsletterIp`), honeypot field
+  `website` (silently accepted, nothing stored). Never auto-email the sender. IPs stored only as `hashIp()`.
+  Inbox `messages.manage` (STAFF too); newsletter list/export `customers.export`; stores `content.manage`.
+- Stores: `src/server/content/stores.ts` (cache tag `stores`); map links https only (also a CHECK), never embedded.
+- SEO rules in `src/lib/seo.ts`: indexing only with `ALLOW_INDEXING=true` (never on Vercel previews);
+  `robotsRules`, `listingRobots` (filtered/sorted/paged listings noindex,follow). Sitemap `src/server/seo/sitemap.ts`
+  uses `visibleProductWhere`. Every page sets `alternates.canonical`; private pages set noindex.
+- JSON-LD only through `<JsonLd>` (`src/components/seo/JsonLd.tsx`, escapes `<`); never hand-roll
+  `dangerouslySetInnerHTML` for structured data. Organization/WebSite: `src/server/seo/site-jsonld.ts`.
+- Error pages: `src/app/not-found.tsx`, `error.tsx`, `global-error.tsx`, `(shop)/not-found.tsx`, `(shop)/error.tsx`
+  (no error details shown; digest only). Icons: `src/app/icon.svg`, `apple-icon.tsx`, `opengraph-image.tsx` (next/og).
+
 ## Email
 
 - **Never send email directly.** Queue it with `queueEmail(tx, { event, template, to, props })`

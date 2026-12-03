@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { JsonLd } from '@/components/seo/JsonLd';
 import styles from './shop.module.css';
 
 export type Crumb = { name: string; href: string };
@@ -25,7 +26,7 @@ export function Breadcrumbs({ items, siteUrl }: { items: Crumb[]; siteUrl: strin
           ),
         )}
       </ol>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\u003c') }} />
+      <JsonLd data={jsonLd} />
     </nav>
   );
 }

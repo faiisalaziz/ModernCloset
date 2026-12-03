@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { ShopListing, ShopSkeleton } from '@/components/shop/ShopListing';
 import { hasBlankParams, parseShopQuery, shopHref, type ShopQuery } from '@/lib/shop/query';
+import { listingRobots } from '@/lib/seo';
 import { siteUrl } from '@/lib/site';
 import { getShopCategories, getShopCategory, getShopFacets, getShopListing } from '@/server/shop/catalog';
 import { subtreeIds, type ShopCategory } from '@/server/shop/visibility';
@@ -12,7 +13,7 @@ type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { categorySlug } = await params;
   const category = await getShopCategory(categorySlug);
   if (!category) return { title: 'Category not found', robots: { index: false } };
@@ -22,6 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `Men's ${category.name}`,
     description: `Shop men's ${lower}${parent ? ` (${parent})` : ''} at Modern Closet. Clean cuts, considered fabrics and new drops in small batches, priced in rupees.`,
     alternates: { canonical: `/shop/${category.slug}` },
+    robots: listingRobots(await searchParams),
   };
 }
 

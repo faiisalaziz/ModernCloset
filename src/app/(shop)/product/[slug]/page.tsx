@@ -19,6 +19,7 @@ import { getCurrentUser } from '@/server/auth/session';
 import { getSettings } from '@/server/settings';
 import { getShopCategories, getShopListing } from '@/server/shop/catalog';
 import { getProductPage, isVisibleToShoppers, productJsonLd, queryProductPage } from '@/server/shop/product';
+import { JsonLd } from '@/components/seo/JsonLd';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -101,7 +102,7 @@ export default async function ProductPage({ params }: Props) {
       />
 
       {!preview && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd(product, url, reviews)).replace(/</g, '\\u003c') }} />
+        <JsonLd data={productJsonLd(product, url, reviews)} />
       )}
 
       <ProductView

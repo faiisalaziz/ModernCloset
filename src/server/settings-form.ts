@@ -30,7 +30,20 @@ export type SettingsFormValues = {
   returnReasons: string;
   refundShipping: boolean;
   invoicePrefix: string;
+  contactEmail: string;
+  contactPhone: string;
+  contactHours: string;
+  instagram: string;
+  grievanceName: string;
+  grievanceEmail: string;
 };
+
+const optionalEmail = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(254)
+  .refine((s) => !s || z.email().safeParse(s).success, { error: 'Enter a valid email address, or leave it empty.' });
 
 /** "Wrong size" → "wrong_size" (the code stored on return requests). */
 export const reasonCode = (label: string) =>
@@ -119,6 +132,22 @@ export const settingsFormSchema = z
       .trim()
       .toUpperCase()
       .regex(/^[A-Z0-9]{1,10}$/, { error: 'Use 1–10 capital letters or numbers, e.g. MC.' }),
+    // Contact and legal (older forms without these fields keep empty values).
+    contactEmail: optionalEmail.default(''),
+    contactPhone: z
+      .string()
+      .trim()
+      .regex(/^(\+?[0-9][0-9 -]{6,18})?$/, { error: 'Enter a phone number, e.g. +91 98765 43210.' })
+      .default(''),
+    contactHours: z.string().trim().max(80, { error: 'Use 80 characters or fewer.' }).default(''),
+    instagram: z
+      .string()
+      .trim()
+      .transform((s) => s.replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/\/$/, ''))
+      .pipe(z.string().regex(/^[A-Za-z0-9._]{0,30}$/, { error: 'Enter the handle, e.g. modern.closet.' }))
+      .default(''),
+    grievanceName: z.string().trim().max(80, { error: 'Use 80 characters or fewer.' }).default(''),
+    grievanceEmail: optionalEmail.default(''),
   })
   .superRefine((v, ctx) => {
     if (v.state && !findState(v.state)) ctx.addIssue({ code: 'custom', path: ['state'], message: 'Choose a state from the list.' });
@@ -156,6 +185,12 @@ export function formToSettings(v: z.infer<typeof settingsFormSchema>): Partial<S
     'returns.reasons': v.returnReasons,
     'returns.refundShipping': v.refundShipping,
     'invoice.prefix': v.invoicePrefix,
+    'contact.email': v.contactEmail,
+    'contact.phone': v.contactPhone,
+    'contact.hours': v.contactHours,
+    'social.instagram': v.instagram,
+    'legal.grievanceName': v.grievanceName,
+    'legal.grievanceEmail': v.grievanceEmail,
   };
 }
 
@@ -186,6 +221,12 @@ export function settingsToForm(s: Settings): SettingsFormValues {
     returnReasons: s['returns.reasons'].map((r) => r.label).join('\n'),
     refundShipping: s['returns.refundShipping'],
     invoicePrefix: s['invoice.prefix'],
+    contactEmail: s['contact.email'],
+    contactPhone: s['contact.phone'],
+    contactHours: s['contact.hours'],
+    instagram: s['social.instagram'],
+    grievanceName: s['legal.grievanceName'],
+    grievanceEmail: s['legal.grievanceEmail'],
   };
 }
 

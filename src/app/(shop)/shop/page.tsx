@@ -3,16 +3,20 @@ import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { ShopListing, ShopSkeleton } from '@/components/shop/ShopListing';
 import { hasBlankParams, parseShopQuery, shopHref, type ShopQuery } from '@/lib/shop/query';
+import { listingRobots } from '@/lib/seo';
 import { siteUrl } from '@/lib/site';
 import { getShopCategories, getShopFacets, getShopListing } from '@/server/shop/catalog';
 
-export const metadata: Metadata = {
-  title: "Shop all men's clothing",
-  description:
-    "Shop every piece at Modern Closet: men's jackets, tees, shirts, bottoms and accessories. Clean cuts, considered fabrics, new drops in small batches.",
-  // Filtered, sorted and "Load more" views all point search engines at the plain page.
-  alternates: { canonical: '/shop' },
-};
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }): Promise<Metadata> {
+  return {
+    title: "Shop all men's clothing",
+    description:
+      "Shop every piece at Modern Closet: men's jackets, tees, shirts, bottoms and accessories. Clean cuts, considered fabrics, new drops in small batches.",
+    // Filtered, sorted and "Load more" views point search engines at the plain page and aren't indexed.
+    alternates: { canonical: '/shop' },
+    robots: listingRobots(await searchParams),
+  };
+}
 
 export default async function ShopPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const raw = await searchParams;

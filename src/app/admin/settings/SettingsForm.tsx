@@ -109,6 +109,19 @@ export function SettingsForm({ initial, states }: { initial: SettingsFormValues;
         />
       </section>
 
+      <section className={styles.panel} aria-labelledby="s-contact">
+        <h2 id="s-contact">Contact and legal</h2>
+        <p className={styles.hint}>Shown on the Contact page, the footer and the policies. Empty fields are left out.</p>
+        <div className={styles.grid2}>
+          <TextField label="Customer care email" type="email" maxLength={254} {...text('contactEmail')} />
+          <TextField label="Customer care phone" type="tel" maxLength={20} placeholder="+91 98765 43210" {...text('contactPhone')} />
+          <TextField label="Support hours" maxLength={80} placeholder="Mon–Sat, 10 am – 6 pm" {...text('contactHours')} />
+          <TextField label="Instagram handle" maxLength={60} placeholder="modern.closet" {...text('instagram')} />
+          <TextField label="Grievance officer name" maxLength={80} hint="Required for Indian online stores (E-Commerce Rules, 2020)." {...text('grievanceName')} />
+          <TextField label="Grievance officer email" type="email" maxLength={254} {...text('grievanceEmail')} />
+        </div>
+      </section>
+
       <section className={styles.panel} aria-labelledby="s-invoice">
         <h2 id="s-invoice">Invoice</h2>
         <div className={styles.grid2}>

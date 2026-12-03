@@ -426,6 +426,25 @@ export const adminNewReturn = define<{ returnNumber: string; orderNumber: string
   sample: { returnNumber: 'RET-2026-000007', orderNumber: 'WEB-2026-000123', type: 'EXCHANGE', reason: 'Wrong size', lines: 1, adminLink: `${SITE}/admin/returns` },
 });
 
+// The sender's words are shown as plain text (React escapes them); the subject never contains them.
+export const adminContactMessage = define<{ topic: string; name: string; email: string; orderNumber: string | null; excerpt: string; adminLink: string }>({
+  label: 'Admin: new contact message',
+  audience: 'admin',
+  subject: (p) => `New message: ${p.topic}`,
+  body: (p, b) => (
+    <Layout preview="Someone wrote to you through the contact form." brand={b} admin>
+      <Text style={s.h1}>New message</Text>
+      <Text style={s.p}>
+        <b>{p.topic}</b> from {p.name} ({p.email}){p.orderNumber ? ` about order ${p.orderNumber}` : ''}.
+      </Text>
+      <Text style={{ ...s.p, whiteSpace: 'pre-wrap' }}>{p.excerpt}</Text>
+      <Cta href={p.adminLink}>Open in Messages</Cta>
+      <Text style={s.small}>Reply from your own mailbox. The store never auto-replies to the sender.</Text>
+    </Layout>
+  ),
+  sample: { topic: 'An order I placed', name: 'Arjun Mehta', email: 'arjun@example.com', orderNumber: 'WEB-2026-000123', excerpt: 'Hi, can I change the delivery address on my order?', adminLink: `${SITE}/admin/messages` },
+});
+
 export const TEMPLATES = {
   welcome,
   verifyEmail,
@@ -446,6 +465,7 @@ export const TEMPLATES = {
   returnRejected,
   returnReceived,
   adminNewReturn,
+  adminContactMessage,
 } as const;
 
 export type TemplateName = keyof typeof TEMPLATES;

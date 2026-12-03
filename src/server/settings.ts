@@ -52,6 +52,16 @@ export const SETTING_SCHEMAS = {
   'returns.reasons': z.array(z.object({ code: z.string().regex(/^[a-z0-9_]{2,40}$/), label: z.string().min(2).max(80) })).min(1).max(12),
   /** Refund the shipping charge too, when every item of the order has been returned. */
   'returns.refundShipping': z.boolean(),
+  /** Shown on Contact, the footer and the policies. Empty = not shown. */
+  'contact.email': z.union([z.literal(''), z.email()]),
+  'contact.phone': z.string().max(20),
+  /** Support hours, e.g. "Mon–Sat, 10 am – 6 pm". */
+  'contact.hours': z.string().max(80),
+  /** Instagram handle without @. */
+  'social.instagram': z.string().regex(/^[A-Za-z0-9._]{0,30}$/),
+  /** Grievance officer (Consumer Protection (E-Commerce) Rules, 2020). Shown on Contact and the policies. */
+  'legal.grievanceName': z.string().max(80),
+  'legal.grievanceEmail': z.union([z.literal(''), z.email()]),
 } as const;
 
 export type SettingKey = keyof typeof SETTING_SCHEMAS;
@@ -92,6 +102,12 @@ export const DEFAULT_SETTINGS: Settings = {
     { code: 'changed_my_mind', label: 'Changed my mind' },
   ],
   'returns.refundShipping': false,
+  'contact.email': '',
+  'contact.phone': '',
+  'contact.hours': '',
+  'social.instagram': '',
+  'legal.grievanceName': '',
+  'legal.grievanceEmail': '',
 };
 
 /** All settings, with defaults for anything missing or invalid. */

@@ -30,6 +30,12 @@ export async function saveSettingsAction(_prev: SettingsState, formData: FormDat
       returnReasons: get('returnReasons'),
       refundShipping: formData.get('refundShipping') === 'on',
       invoicePrefix: get('invoicePrefix'),
+      contactEmail: get('contactEmail'),
+      contactPhone: get('contactPhone'),
+      contactHours: get('contactHours'),
+      instagram: get('instagram'),
+      grievanceName: get('grievanceName'),
+      grievanceEmail: get('grievanceEmail'),
     },
     user,
   );

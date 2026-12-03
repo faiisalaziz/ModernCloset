@@ -200,6 +200,27 @@ ready to pack and ship as usual. The customer gets an email at each step.
 Section 34 CGST Act, own number series, reported in GSTR-1) and how same-price exchanges should be treated. The data
 needed (taxable value and GST per returned item) is already stored.
 
+## Content pages, contact, stores and SEO
+
+- **Pages:** About, Contact, FAQ, Find a store (`/stores`) and the policies: shipping, returns, cancellations,
+  privacy, terms. They quote real numbers from **Settings** (return window, shipping fee, delivery days, business
+  details), and the new **Settings › Contact and legal** fields (customer care email/phone/hours, Instagram,
+  grievance officer). Anything still missing shows as a yellow **TODO** on the page. Search the code for `<Todo>`.
+- **The legal text is a starting draft, not legal advice.** Have a lawyer review the privacy policy, terms and
+  refund wording (DPDP Act 2023, Consumer Protection E-Commerce Rules 2020, IT Act) before launch, and update
+  `POLICIES_UPDATED` in `src/lib/content/pages.ts` whenever the wording changes.
+- **Contact form → Admin › Messages** (admins and staff): reply from your own mailbox, then mark handled. Admins
+  get an email for each message. Spam protection: hidden honeypot field plus 3 messages per email and 5 per IP an
+  hour. Handled messages are deleted after 180 days.
+- **"Join the list" → Admin › Newsletter** (admins): sign-ups are stored with the exact consent wording and time,
+  exportable as CSV. **Nothing is emailed to them yet.** Any future mailing must include an unsubscribe link.
+- **Admin › Stores** (admins): add shops with address, hours, phone and an optional map link.
+- **SEO:** `/sitemap.xml` (visible products and categories plus the content pages), `/robots.txt`, canonical URLs,
+  noindex on private pages and filtered listings, Organization/WebSite structured data, favicon and share image.
+  **Indexing is off unless `ALLOW_INDEXING=true`**: set it only on the live production deploy.
+- **No cookie banner:** the site sets only essential cookies, explained in the privacy policy. Add a consent
+  banner before adding any analytics or advertising pixels.
+
 ## Reviews, wishlist, homepage and launches
 
 - **Reviews**: a customer can review a product once its order is delivered (one review per product, editable; an

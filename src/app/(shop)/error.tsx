@@ -1,23 +1,32 @@
 'use client';
 
 import Link from 'next/link';
-import styles from '@/components/shop/shop.module.css';
+import { ErrorScreen } from '@/components/content/ErrorScreen';
 
-export default function ShopError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+// Shop pages that fail to load. Shows no error details (the digest is in the server logs).
+export default function ShopError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
-    <div className={styles.page}>
-      <div className={styles.empty} role="alert">
-        <h2>Something went wrong</h2>
-        <p>We couldn’t load these products. Please try again in a moment.</p>
-        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
+    <ErrorScreen
+      code="Oops."
+      title="Something went wrong"
+      actions={
+        <>
           <button type="button" className="btn btn--solid" onClick={() => reset()}>
             Try again
           </button>
           <Link className="btn" href="/">
             Back to home
           </Link>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      We couldn’t load this page. Please try again in a moment.
+      {error.digest && (
+        <>
+          <br />
+          <small>Reference: {error.digest}</small>
+        </>
+      )}
+    </ErrorScreen>
   );
 }
