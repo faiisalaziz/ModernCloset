@@ -21,7 +21,8 @@ export type ProductFormValues = {
   categoryId: string;
   status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
   tags: string[];
-  launchAt: string; // yyyy-mm-dd
+  launchAt: string; // yyyy-mm-ddThh:mm, India time
+  showBeforeLaunch: boolean;
   description: string;
   fabric: string;
   fit: string;
@@ -163,7 +164,8 @@ export function ProductForm({ initial, options }: { initial: ProductFormValues; 
                 onChange={(e) => setCategoryId(e.target.value)}
                 error={errors.categoryId}
               />
-              <TextField name="launchAt" label="Launch date" type="date" defaultValue={initial.launchAt} error={errors.launchAt} hint="Optional. Shown as “coming soon” before this date." />
+              <TextField name="launchAt" label="Launch (India time)" type="datetime-local" defaultValue={initial.launchAt} error={errors.launchAt} hint="Optional. Hidden until then, unless you tick “Show before launch”." />
+              <CheckboxField name="showBeforeLaunch" label="Show before launch as “Coming soon” with a countdown (no Add to cart until launch)" defaultChecked={initial.showBeforeLaunch} />
             </div>
             <fieldset style={{ border: 0, margin: 0, padding: 0 }}>
               <legend className={styles.groupLabel}>Tags</legend>

@@ -7,6 +7,8 @@ import { Accordions } from '@/components/product/Accordions';
 import { PincodeCheck } from '@/components/product/PincodeCheck';
 import { ProductView } from '@/components/product/ProductView';
 import { RecentlyViewed } from '@/components/product/RecentlyViewed';
+import { ProductReviews } from '@/components/reviews/ProductReviews';
+import { approvedReviews, myReviewState, reviewSummary } from '@/server/reviews/reviews';
 import styles from '@/components/product/product.module.css';
 import { imageUrl } from '@/lib/catalog/image-rules';
 import { isCloudinaryUrl } from '@/lib/catalog/cloudinary-loader';
@@ -67,9 +69,13 @@ export default async function ProductPage({ params }: Props) {
   const { product, categories, preview } = found;
 
   const category = categories.find((c) => c.id === product.categoryId) ?? null;
-  const [settings, related] = await Promise.all([
+  const user = await getCurrentUser();
+  const [settings, related, summary, reviews, mine] = await Promise.all([
     getSettings(),
     category ? getShopListing(parseShopQuery({}), [category.id]) : Promise.resolve(null),
+    reviewSummary(product.id),
+    approvedReviews(product.id),
+    myReviewState(user?.id ?? null, product.id),
   ]);
   const relatedProducts = (related?.products ?? []).filter((p) => p.id !== product.id).slice(0, 8);
   const url = `${siteUrl()}/product/${product.slug}`;
@@ -95,10 +101,11 @@ export default async function ProductPage({ params }: Props) {
       />
 
       {!preview && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd(product, url)).replace(/</g, '\\u003c') }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd(product, url, reviews)).replace(/</g, '\\u003c') }} />
       )}
 
       <ProductView
+        productId={product.id}
         name={product.name}
         tags={product.tags}
         images={product.images}
@@ -108,6 +115,7 @@ export default async function ProductPage({ params }: Props) {
         pricesIncludeGst={settings['gst.pricesIncludeGst']}
         sizeGuide={product.sizeGuide}
         sizeGuideNote={product.sizeGuideNote}
+        launchAt={product.launchAt && new Date(product.launchAt) > new Date() ? product.launchAt : null}
       >
         <PincodeCheck />
         <Accordions
@@ -123,6 +131,8 @@ export default async function ProductPage({ params }: Props) {
           }}
         />
       </ProductView>
+
+      {!preview && <ProductReviews productSlug={product.slug} summary={summary} reviews={reviews} loggedIn={!!user} canReview={mine.canReview} mine={mine.mine} />}
 
       {relatedProducts.length > 0 && (
         <section className={styles.strip} aria-labelledby="related-title">

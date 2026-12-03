@@ -56,7 +56,19 @@ export const productInputSchema = z
     categoryId: z.string().min(1, { error: 'Choose a category.' }),
     status: z.enum(PRODUCT_STATUS).default('DRAFT'),
     tags: z.array(z.enum(PRODUCT_TAGS)).max(3).default([]),
-    launchAt: z.preprocess(blank, z.coerce.date({ error: 'Enter a valid date.' }).optional()),
+    // India time: "2026-12-20T18:00" (from the form) or a plain date (= midnight IST).
+    launchAt: z.preprocess(
+      (v) => {
+        const s = blank(v);
+        if (typeof s !== 'string') return s;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return `${s}T00:00:00+05:30`;
+        if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s)) return `${s}:00+05:30`;
+        return s;
+      },
+      z.coerce.date({ error: 'Enter a valid date and time.' }).optional(),
+    ),
+    // "Coming soon" before launch instead of hidden.
+    showBeforeLaunch: z.boolean().default(false),
     description: optionalText(20_000),
     fabric: optionalText(200),
     fit: optionalText(100),

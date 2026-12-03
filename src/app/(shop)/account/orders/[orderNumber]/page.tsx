@@ -80,6 +80,14 @@ export default async function MyOrderPage({ params }: { params: Promise<{ orderN
                     <span className={co.itemMeta}>
                       Size {it.size} · {it.colorName} · Qty {it.quantity} · {formatINR(it.unitPrice)} each
                     </span>
+                    {order.deliveredAt && order.kind === 'ORDER' && it.variant.product.status === 'PUBLISHED' && (
+                      <>
+                        <br />
+                        <Link href={`/product/${it.variant.product.slug}#reviews`} style={{ fontSize: 13, textDecoration: 'underline' }}>
+                          Write a review
+                        </Link>
+                      </>
+                    )}
                   </span>
                   <span>{formatINR(it.lineTotal)}</span>
                 </li>

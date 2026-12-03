@@ -974,3 +974,18 @@ img {
   }
   .intro { display: none !important; }
 }
+
+/* ---------- Announcement bar (Admin › Homepage; only shown when one is live) ---------- */
+.announce {
+  background: var(--ink);
+  color: var(--bone);
+  text-align: center;
+  font: 600 13px var(--sans);
+  letter-spacing: 0.04em;
+  padding: 9px var(--gutter);
+}
+.announce a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

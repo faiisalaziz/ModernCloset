@@ -13,7 +13,7 @@ const STAFF_ALLOWED: Permission[] = [
   'reviews.manage',
   'customers.view',
 ];
-const STAFF_DENIED: Permission[] = ['settings.manage', 'coupons.manage', 'customers.export', 'staff.manage', 'refunds.issue', 'audit.view', 'jobs.manage', 'reports.view', 'emails.manage'];
+const STAFF_DENIED: Permission[] = ['settings.manage', 'coupons.manage', 'customers.export', 'staff.manage', 'refunds.issue', 'audit.view', 'jobs.manage', 'reports.view', 'emails.manage', 'content.manage'];
 
 describe('permissions', () => {
   it('ADMIN can do everything', () => {

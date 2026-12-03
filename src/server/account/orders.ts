@@ -34,7 +34,7 @@ export async function getMyOrder(userId: string, orderNumber: string) {
   return db.order.findFirst({
     where: { orderNumber, userId },
     include: {
-      items: { orderBy: { createdAt: 'asc' } },
+      items: { orderBy: { createdAt: 'asc' }, include: { variant: { select: { product: { select: { slug: true, status: true } } } } } },
       statusHistory: { orderBy: { createdAt: 'asc' }, select: { id: true, toStatus: true, createdAt: true, note: true } },
       payments: { orderBy: { createdAt: 'desc' }, select: { status: true, method: true, errorDescription: true, capturedAt: true } },
       refunds: { orderBy: { createdAt: 'desc' }, select: { status: true, amount: true } },

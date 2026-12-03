@@ -200,6 +200,21 @@ ready to pack and ship as usual. The customer gets an email at each step.
 Section 34 CGST Act, own number series, reported in GSTR-1) and how same-price exchanges should be treated. The data
 needed (taxable value and GST per returned item) is already stored.
 
+## Reviews, wishlist, homepage and launches
+
+- **Reviews**: a customer can review a product once its order is delivered (one review per product, editable; an
+  edit goes back for approval). Nothing shows until someone with `reviews.manage` approves it in **Admin › Reviews**
+  (hiding needs a reason). Cards and product pages show stars, the product page a 5-to-1 breakdown and a fit summary
+  (from 3 answers). Review rich results (JSON-LD) appear only when there are approved reviews.
+- **Wishlist**: the heart on cards and product pages. Guests' hearts live in their browser and are added to their
+  account when they log in. Logged-in customers see **Account › Wishlist** (up to 100 products).
+- **Homepage** (**Admin › Homepage**, admins): announcement bar (shown on every shop page; `{freeShippingFrom}` becomes
+  the free-shipping amount), hero text and button (the puffer always stays) and the four collection tiles, each with
+  optional start/end times in India time. With nothing live, the original homepage shows. Changes appear within a minute.
+- **Coming soon**: give a product a future launch date and time and tick **Show before launch as Coming soon**. It
+  then appears with a badge and countdown but can't be bought until the launch time; shoppers can ask to be emailed
+  when it launches (the back-in-stock email, sent within a minute or two of launch).
+
 ## Coupons
 
 **Admin › Coupons** (admins): create codes with a percentage (optionally capped) or a flat amount off, a minimum

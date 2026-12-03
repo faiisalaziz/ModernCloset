@@ -29,6 +29,10 @@ export type ProductPageData = {
   variants: PublicVariant[];
   sizeGuide: { name: string; table: SizeGuideTable } | null;
   sizeGuideNote: string | null;
+  /** "Coming soon" before launchAt instead of hidden. */
+  showBeforeLaunch: boolean;
+  ratingCount: number;
+  ratingSum: number;
 };
 
 /** Loads a product by slug whatever its status (the page decides who may see it). */
@@ -50,6 +54,9 @@ export async function queryProductPage(slug: string): Promise<ProductPageData | 
       launchAt: true,
       categoryId: true,
       sizeGuideNote: true,
+      showBeforeLaunch: true,
+      ratingCount: true,
+      ratingSum: true,
       sizeGuide: { select: { name: true, content: true } },
       images: { orderBy: { position: 'asc' }, select: { url: true, alt: true, width: true, height: true, colorId: true } },
       variants: {
@@ -97,6 +104,9 @@ export async function queryProductPage(slug: string): Promise<ProductPageData | 
     variants,
     sizeGuide: p.sizeGuide ? { name: p.sizeGuide.name, table: readSizeGuideTable(p.sizeGuide.content) } : null,
     sizeGuideNote: p.sizeGuideNote,
+    showBeforeLaunch: p.showBeforeLaunch,
+    ratingCount: p.ratingCount,
+    ratingSum: p.ratingSum,
   };
 }
 
@@ -105,10 +115,10 @@ export function getProductPage(slug: string) {
   return unstable_cache(() => queryProductPage(slug), ['product-page', slug], { tags: ['catalog', `product:${slug}`], revalidate: 60 })();
 }
 
-/** Same rule as the shop: PUBLISHED, launched, category and its parents active. */
-export function isVisibleToShoppers(p: Pick<ProductPageData, 'status' | 'launchAt' | 'categoryId'>, categories: ShopCategory[], now = new Date()): boolean {
+/** Same rule as the shop: PUBLISHED, launched (or shown as Coming soon), category and its parents active. */
+export function isVisibleToShoppers(p: Pick<ProductPageData, 'status' | 'launchAt' | 'categoryId' | 'showBeforeLaunch'>, categories: ShopCategory[], now = new Date()): boolean {
   if (p.status !== 'PUBLISHED') return false;
-  if (p.launchAt && new Date(p.launchAt) > now) return false;
+  if (p.launchAt && new Date(p.launchAt) > now && !p.showBeforeLaunch) return false;
   return categories.some((c) => c.id === p.categoryId);
 }
 
@@ -119,7 +129,7 @@ export async function shopCategoryFor(categoryId: string) {
 const rupees = (paise: number) => (paise / 100).toFixed(2);
 
 /** schema.org Product data for search engines (prices in INR, availability from stock). */
-export function productJsonLd(p: ProductPageData, url: string) {
+export function productJsonLd(p: ProductPageData, url: string, reviews: { rating: number; title: string | null; body: string | null; createdAt: Date; user: { name: string | null } }[] = []) {
   const prices = p.variants.map((v) => v.price);
   const availability = isSoldOut(p.variants) ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock';
   const low = Math.min(...prices);
@@ -133,10 +143,24 @@ export function productJsonLd(p: ProductPageData, url: string) {
     description: p.seoDescription ?? p.description?.slice(0, 500) ?? undefined,
     brand: { '@type': 'Brand', name: 'Modern Closet' },
     offers:
-      prices.length === 0
+      prices.length === 0 || (p.launchAt && new Date(p.launchAt) > new Date())
         ? undefined
         : low === high
           ? { '@type': 'Offer', priceCurrency: 'INR', price: rupees(low), availability, url, itemCondition: 'https://schema.org/NewCondition' }
           : { '@type': 'AggregateOffer', priceCurrency: 'INR', lowPrice: rupees(low), highPrice: rupees(high), offerCount: p.variants.length, availability, url },
+    // Only real, approved reviews (and only when there are some).
+    ...(p.ratingCount > 0
+      ? {
+          aggregateRating: { '@type': 'AggregateRating', ratingValue: (p.ratingSum / p.ratingCount).toFixed(1), reviewCount: p.ratingCount, bestRating: 5, worstRating: 1 },
+          review: reviews.slice(0, 5).map((r) => ({
+            '@type': 'Review',
+            reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5, worstRating: 1 },
+            author: { '@type': 'Person', name: (r.user.name?.trim().split(/\s+/)[0] || 'Customer').slice(0, 30) },
+            datePublished: r.createdAt.toISOString().slice(0, 10),
+            ...(r.title ? { name: r.title } : {}),
+            ...(r.body ? { reviewBody: r.body.slice(0, 1000) } : {}),
+          })),
+        }
+      : {}),
   };
 }

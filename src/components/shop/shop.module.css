@@ -273,9 +273,16 @@
   margin: 0;
   padding: 0;
 }
+.cardWrap {
+  position: relative;
+}
 .card {
   display: block;
   position: relative;
+}
+.badge_SOON {
+  background: var(--ink);
+  color: #fff;
 }
 .media {
   position: relative;

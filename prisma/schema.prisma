@@ -117,6 +117,7 @@ model User {
   orderNotes        OrderNote[]
   returnRequests    ReturnRequest[]
   returnsDecided    ReturnRequest[]      @relation("ReturnDecidedBy")
+  reviewsModerated  Review[]             @relation("ReviewModeratedBy")
   refundDecisions   RefundRequest[]      @relation("RefundDecidedBy")
   stockMovements    StockMovement[]
   auditLogs         AuditLog[]
@@ -237,6 +238,11 @@ model Product {
   hsnCode          String?
   // Final sale: can't be returned or exchanged (a category can also be marked).
   nonReturnable    Boolean       @default(false)
+  // Show as "Coming soon" (no Add to Cart) before launchAt, instead of hiding it.
+  showBeforeLaunch Boolean       @default(false)
+  // Approved reviews, kept up to date on moderation (average = ratingSum / ratingCount).
+  ratingCount      Int           @default(0)
+  ratingSum        Int           @default(0)
   seoTitle         String?
   seoDescription   String?
   launchAt         DateTime?
@@ -758,6 +764,69 @@ model ReturnPhoto {
   @@index([returnRequestId])
 }
 
+// ───────────────────────── Homepage content ─────────────────────────
+
+// The thin bar above the header. The first active one (by sortOrder) inside its dates shows.
+model Announcement {
+  id        String    @id @default(cuid())
+  text      String // may contain {freeShippingFrom}
+  linkUrl   String? // "/…" or https://
+  isActive  Boolean   @default(true)
+  sortOrder Int       @default(0)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+// Text for the homepage hero (the colour-changing puffer always stays). First active one shows.
+model HeroBanner {
+  id        String    @id @default(cuid())
+  eyebrow   String?
+  heading1  String
+  heading2  String?
+  lede      String?
+  ctaLabel  String
+  ctaUrl    String // "/…" or https://
+  isActive  Boolean   @default(true)
+  sortOrder Int       @default(0)
+  startsAt  DateTime?
+  endsAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+enum TileTone {
+  SAND
+  ACCENT
+  INK
+  STONE
+}
+
+// Tiles of the homepage "The collection" section (up to four show, by sortOrder).
+model FeaturedCollection {
+  id            String    @id @default(cuid())
+  title         String
+  linkUrl       String // "/…" or https://
+  imageUrl      String? // uploaded or built-in photo; null with usePuffer = the animated puffer
+  imagePublicId String?
+  imageAlt      String?
+  usePuffer     Boolean   @default(false)
+  tone          TileTone  @default(SAND)
+  isActive      Boolean   @default(true)
+  sortOrder     Int       @default(0)
+  startsAt      DateTime?
+  endsAt        DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
 // ───────────────────────── Email ─────────────────────────
 
 enum EmailStatus {
@@ -910,24 +979,43 @@ model CouponRedemption {
 
 // ───────────────────────── Engagement ─────────────────────────
 
+enum ReviewStatus {
+  PENDING // waiting for moderation (not shown)
+  APPROVED // shown on the product
+  HIDDEN // hidden by a moderator
+}
+
+enum FitFeedback {
+  RUNS_SMALL
+  TRUE_TO_SIZE
+  RUNS_LARGE
+}
+
+// One review per customer per product, only from a customer who received it (checked in the app).
 model Review {
-  id          String   @id @default(cuid())
-  productId   String
-  userId      String
-  orderItemId String   @unique // only buyers can review, once per purchased item
-  rating      Int // CHECK 1..5
-  title       String?
-  body        String?
-  isApproved  Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id            String       @id @default(cuid())
+  productId     String
+  userId        String
+  orderItemId   String       @unique // the delivered purchase that made them eligible
+  rating        Int // CHECK 1..5
+  title         String?
+  body          String?
+  fit           FitFeedback?
+  status        ReviewStatus @default(PENDING)
+  hiddenReason  String?
+  moderatedById String?
+  moderatedAt   DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 
-  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+  moderatedBy User?     @relation("ReviewModeratedBy", fields: [moderatedById], references: [id], onDelete: SetNull)
 
-  @@index([productId, isApproved, createdAt])
-  @@index([userId])
+  @@unique([userId, productId])
+  @@index([productId, status, createdAt])
+  @@index([status, createdAt])
 }
 
 model WishlistItem {

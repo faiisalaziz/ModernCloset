@@ -42,6 +42,7 @@ function productData(p: z.infer<typeof productInputSchema>) {
     categoryId: p.categoryId,
     tags: p.tags,
     launchAt: p.launchAt ?? null,
+    showBeforeLaunch: p.showBeforeLaunch ?? false,
     description: p.description ?? null,
     fabric: p.fabric ?? null,
     fit: p.fit ?? null,

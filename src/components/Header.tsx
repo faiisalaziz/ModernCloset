@@ -5,6 +5,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { Puffer, jacketColors } from './Puffer';
 import { SearchBox } from './shop/SearchBox';
 import { CartButton } from './cart/CartButton';
+import type { HomeContent } from '@/server/content/content';
 
 const links = [
   { href: '/shop', label: 'Shop' },
@@ -83,7 +84,7 @@ function useJacketCycle() {
   return { index, setIndex, setPaused };
 }
 
-export function Hero() {
+export function Hero({ content = null }: { content?: HomeContent['hero'] }) {
   const { index, setIndex, setPaused } = useJacketCycle();
   const current = jacketColors[index]!;
   const nextIndex = (index + 1) % jacketColors.length;
@@ -92,26 +93,40 @@ export function Hero() {
   return (
     <section className="hero" id="top">
       <div className="hero__copy">
-        <div className="hero__eyebrow">
-          <span className="hero__dot" />
-          Clothing store · Since 2026
-        </div>
+        {(!content || content.eyebrow) && (
+          <div className="hero__eyebrow">
+            <span className="hero__dot" />
+            {content ? content.eyebrow : 'Clothing store · Since 2026'}
+          </div>
+        )}
         <h1 className="hero__title">
           <span className="hero__line">
-            <span>Modern</span>
+            <span>{content ? content.heading1 : 'Modern'}</span>
           </span>
-          <span className="hero__line">
-            <span>Closet.</span>
-          </span>
+          {(!content || content.heading2) && (
+            <span className="hero__line">
+              <span>{content ? content.heading2 : 'Closet.'}</span>
+            </span>
+          )}
         </h1>
-        <p className="hero__lede">
-          Clothes for the way you actually live. Clean cuts, considered fabrics and a wardrobe that works harder
-          than you do.
-        </p>
+        {content ? (
+          content.lede && <p className="hero__lede">{content.lede}</p>
+        ) : (
+          <p className="hero__lede">
+            Clothes for the way you actually live. Clean cuts, considered fabrics and a wardrobe that works harder
+            than you do.
+          </p>
+        )}
         <div className="hero__cta">
-          <Link className="btn btn--light" href="/shop">
-            Explore the collection
-          </Link>
+          {content && !content.ctaUrl.startsWith('/') ? (
+            <a className="btn btn--light" href={content.ctaUrl} rel="noopener noreferrer">
+              {content.ctaLabel}
+            </a>
+          ) : (
+            <Link className="btn btn--light" href={content?.ctaUrl ?? '/shop'}>
+              {content?.ctaLabel ?? 'Explore the collection'}
+            </Link>
+          )}
           <a className="btn btn--ghost" href="#about">
             Our philosophy
           </a>

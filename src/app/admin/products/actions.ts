@@ -40,6 +40,7 @@ function productFields(formData: FormData) {
     status: get('status') || 'DRAFT',
     tags: formData.getAll('tags').map(str),
     launchAt: get('launchAt'),
+    showBeforeLaunch: formData.get('showBeforeLaunch') === 'on',
     description: get('description'),
     fabric: get('fabric'),
     fit: get('fit'),

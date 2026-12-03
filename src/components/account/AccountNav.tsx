@@ -8,6 +8,7 @@ import styles from './account.module.css';
 const LINKS = [
   { href: '/account', label: 'Overview' },
   { href: '/account/orders', label: 'Orders' },
+  { href: '/account/wishlist', label: 'Wishlist' },
   { href: '/account/addresses', label: 'Addresses' },
   { href: '/account/profile', label: 'Profile' },
 ];

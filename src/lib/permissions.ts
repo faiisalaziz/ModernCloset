@@ -21,6 +21,7 @@ export const PERMISSIONS = [
   'audit.view',
   'jobs.manage', // see background jobs and run them now (ADMIN only)
   'emails.manage', // the email log, retrying failed emails, template previews (ADMIN only)
+  'content.manage', // homepage announcement bar, hero text and featured collections (ADMIN only)
   'reports.view', // sales, GST, refunds and stock-value reports, and money on the dashboard (ADMIN only)
 ] as const;
 

@@ -23,6 +23,7 @@ export default async function NewProductPage() {
           status: 'DRAFT',
           tags: [],
           launchAt: '',
+          showBeforeLaunch: false,
           description: '',
           fabric: '',
           fit: '',

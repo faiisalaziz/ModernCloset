@@ -93,12 +93,23 @@ const collection: Tile[] = [
   { n: '04', title: 'Essentials', src: tileEssentials, alt: 'Knit sweater on a brass hanger', tone: 'stone', href: '/shop/accessories' },
 ];
 
-export function Collection() {
+type CmsTile = { id: string; title: string; linkUrl: string; imageUrl: string | null; imageAlt: string | null; usePuffer: boolean; tone: 'SAND' | 'ACCENT' | 'INK' | 'STONE' };
+
+/** Tiles from Admin › Homepage, in the same shape as the built-in ones. */
+function fromCms(tiles: CmsTile[]): Tile[] {
+  return tiles.map((t, i) => {
+    const base = { n: String(i + 1).padStart(2, '0'), title: t.title, tone: t.tone.toLowerCase(), href: t.linkUrl };
+    return t.usePuffer || !t.imageUrl ? { ...base, puffer: true as const } : { ...base, src: { src: t.imageUrl } as StaticImageData, alt: t.imageAlt ?? t.title };
+  });
+}
+
+export function Collection({ tiles = [] }: { tiles?: CmsTile[] }) {
+  const shown = tiles.length ? fromCms(tiles) : collection;
   return (
     <section className="section" id="shop">
       <SectionHead title={['The', 'collection']}>Four pillars of the modern wardrobe, every piece in motion.</SectionHead>
       <div className="grid">
-        {collection.map((c) => (
+        {shown.map((c) => (
           <Link key={c.n} className={`tile tile--${c.tone}`} href={c.href}>
             <span className="tile__num">{c.n}</span>
             <div className="tile__media">

@@ -6,7 +6,7 @@ import type { BackInStockResult } from '@/server/shop/back-in-stock';
 import styles from './product.module.css';
 
 /** "Notify me when back in stock" for the sold-out sizes of the chosen colour. */
-export function NotifyMe({ soldOut, colorName, defaultEmail }: { soldOut: { id: string; size: string }[]; colorName: string | null; defaultEmail?: string }) {
+export function NotifyMe({ soldOut, colorName, defaultEmail, drop = false }: { soldOut: { id: string; size: string }[]; colorName: string | null; defaultEmail?: string; drop?: boolean }) {
   const [state, action, pending] = useActionState<BackInStockResult | null, FormData>(notifyMeAction, null);
   const [open, setOpen] = useState(false);
   if (soldOut.length === 0) return null;
@@ -14,9 +14,9 @@ export function NotifyMe({ soldOut, colorName, defaultEmail }: { soldOut: { id: 
   if (!open && !state?.ok) {
     return (
       <p className={styles.sizeNote}>
-        Size sold out?{' '}
+        {drop ? '' : 'Size sold out? '}
         <button type="button" className={styles.linkButton} onClick={() => setOpen(true)}>
-          Get an email when it’s back
+          {drop ? 'Email me when it drops' : 'Get an email when it’s back'}
         </button>
       </p>
     );
@@ -25,7 +25,7 @@ export function NotifyMe({ soldOut, colorName, defaultEmail }: { soldOut: { id: 
   return (
     <form action={action} className={styles.box} aria-labelledby="notify-title">
       <p id="notify-title" className={styles.boxTitle}>
-        Notify me when it’s back{colorName ? ` in ${colorName}` : ''}
+        {drop ? 'Notify me when it drops' : 'Notify me when it’s back'}{colorName ? ` in ${colorName}` : ''}
       </p>
       {state?.ok ? (
         <p className={styles.ok} role="status">

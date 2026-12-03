@@ -32,10 +32,12 @@ export async function requestBackInStock(raw: Record<string, unknown>, ctx: { ip
   const categories = await loadShopCategories();
   const variant = await db.productVariant.findFirst({
     where: { id: variantId, isActive: true, product: visibleProductWhere(new Date(), categories.map((c) => c.id)) },
-    select: { id: true, stock: true, reservedStock: true },
+    select: { id: true, stock: true, reservedStock: true, product: { select: { launchAt: true } } },
   });
   if (!variant) return { ok: false, error: 'This size is no longer available.' };
-  if (freeUnits(variant) > 0) return { ok: false, error: 'Good news: this size is in stock now.' };
+  // Coming soon: anyone may ask to hear when it drops; otherwise only for sold-out sizes.
+  const unlaunched = !!variant.product.launchAt && variant.product.launchAt > new Date();
+  if (!unlaunched && freeUnits(variant) > 0) return { ok: false, error: 'Good news: this size is in stock now.' };
 
   await db.backInStockRequest.upsert({
     where: { variantId_email: { variantId, email } },

@@ -737,3 +737,12 @@
     scroll-behavior: auto;
   }
 }
+
+/* Coming-soon countdown */
+.countdown {
+  display: block;
+  margin: 6px 0 10px;
+  font: 800 26px var(--serif);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}

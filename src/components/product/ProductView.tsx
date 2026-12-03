@@ -17,10 +17,14 @@ import { discountPercent, formatINR } from '@/lib/money';
 import { TAG_LABELS, type ShopTag } from '@/lib/shop/query';
 import { Gallery } from './Gallery';
 import { NotifyMe } from './NotifyMe';
+import { WishlistHeart } from '@/components/wishlist/WishlistHeart';
+import { Countdown } from './Countdown';
 import { SizeGuideModal } from './SizeGuideModal';
 import styles from './product.module.css';
 
 export type ProductViewProps = {
+  /** For the wishlist heart. */
+  productId?: string;
   name: string;
   tags: ShopTag[];
   images: { url: string; alt: string; colorId: string | null }[];
@@ -30,6 +34,8 @@ export type ProductViewProps = {
   pricesIncludeGst: boolean;
   sizeGuide: { name: string; table: SizeGuideTable } | null;
   sizeGuideNote: string | null;
+  /** A "Coming soon" product: no Add to cart until this time (the server refuses it anyway). */
+  launchAt?: string | null;
   /** Server-rendered extras placed under the buttons (pincode box, accordions). */
   children?: ReactNode;
 };
@@ -40,7 +46,8 @@ function imagesFor(images: ProductViewProps['images'], colorId: string | null) {
   return (own.length ? own : images).map((i) => ({ url: i.url, alt: i.alt }));
 }
 
-export function ProductView({ name, tags, images, colors, sizes, variants, pricesIncludeGst, sizeGuide, sizeGuideNote, children }: ProductViewProps) {
+export function ProductView({ productId, name, tags, images, colors, sizes, variants, pricesIncludeGst, sizeGuide, sizeGuideNote, launchAt = null, children }: ProductViewProps) {
+  const comingSoon = !!launchAt && new Date(launchAt) > new Date();
   const [colorId, setColorId] = useState<string | null>(() => defaultColorId(colors));
   const options = useMemo(() => sizeOptions(variants, colorId, sizes), [variants, colorId, sizes]);
   const [size, setSize] = useState<string | null>(() => defaultSize(options));
@@ -225,6 +232,20 @@ export function ProductView({ name, tags, images, colors, sizes, variants, price
           {!sizeGuide && sizeGuideNote && <p className={styles.sizeNote}>{sizeGuideNote}</p>}
         </div>
 
+        {comingSoon ? (
+          <div className={styles.box} aria-labelledby="drop-title">
+            <p id="drop-title" className={styles.boxTitle}>
+              Coming soon
+            </p>
+            <Countdown to={launchAt!} className={styles.countdown} />
+            <NotifyMe
+              key={`drop-${colorId ?? 'none'}`}
+              soldOut={options.filter((o) => o.variant).map((o) => ({ id: o.variant!.id, size: o.size }))}
+              colorName={colors.length > 1 ? (color?.name ?? null) : null}
+              drop
+            />
+          </div>
+        ) : (
         <div ref={actionsRef} className={styles.actions}>
           <button
             type="button"
@@ -247,18 +268,25 @@ export function ProductView({ name, tags, images, colors, sizes, variants, price
             {adding === 'buy' ? 'One moment…' : 'Buy now'}
           </button>
         </div>
+        )}
         {status && (
           <p className={`${styles.status} ${status.ok ? styles.statusOk : styles.statusBad}`} role={status.ok ? 'status' : 'alert'}>
             {status.text}
           </p>
         )}
 
-        <NotifyMe key={colorId ?? 'none'} soldOut={soldOutSizes} colorName={colors.length > 1 ? (color?.name ?? null) : null} />
+        {productId && (
+          <div style={{ marginTop: 12 }}>
+            <WishlistHeart productId={productId} productName={name} large />
+          </div>
+        )}
+
+        {!comingSoon && <NotifyMe key={colorId ?? 'none'} soldOut={soldOutSizes} colorName={colors.length > 1 ? (color?.name ?? null) : null} />}
 
         {children}
       </div>
 
-      <div className={styles.stickyBar} data-show={showSticky} aria-hidden={!showSticky}>
+      <div className={styles.stickyBar} data-show={showSticky && !comingSoon} aria-hidden={!showSticky || comingSoon}>
         <div className={styles.stickyInfo}>
           <b>{name}</b>
           {price && formatINR(price.price)}

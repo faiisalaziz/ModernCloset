@@ -145,8 +145,8 @@ any transition not listed there.
 ## Storefront (shop listing)
 
 - Pages: `src/app/(shop)/` (`/shop`, `/shop/[categorySlug]`, `/search`), components in `src/components/shop/`.
-- Visibility is one rule (`src/server/shop/visibility.ts`): PUBLISHED, `launchAt` null or past, category and
-  all its parents active. Every storefront query and API (`/api/search/suggest`) must use it; never return
+- Visibility is one rule (`src/server/shop/visibility.ts`): PUBLISHED, `launchAt` null or past (or the product has
+  `showBeforeLaunch`: shown as Coming soon, never buyable before `launchAt`), category and all its parents active. Every storefront query and API (`/api/search/suggest`) must use it; never return
   DRAFT or ARCHIVED products.
 - Filter/sort state lives in URL params, parsed only by `parseShopQuery` and built by `shopHref`
   (`src/lib/shop/query.ts`). One variant must match size, colour, price and stock together.
@@ -310,6 +310,24 @@ any transition not listed there.
 - Exchange orders have no payment, no invoice and don't count as sales (`paidAt` null). CHECK keeps them zero-value
   and linked. Credit notes are NOT generated yet: per-item taxable/GST parts are stored on `ReturnItem` for later
   (confirm the treatment with the CA first).
+
+## Reviews, wishlist, homepage content, Coming soon
+
+- Reviews (`src/server/reviews/reviews.ts`, rules `src/lib/reviews/rules.ts`): only the buyer of a DELIVERED
+  `kind = ORDER` order line, one per (user, product). Every submit/edit → PENDING. Only APPROVED reviews show or count.
+  `Product.ratingCount`/`ratingSum` are recomputed with `refreshRating(tx, productId)` in the same transaction as any
+  status change. Moderation (`reviews.manage`) via `moderateReview` (row lock, hide needs a reason, audited).
+  Review JSON-LD only when `ratingCount > 0`, from real approved reviews.
+- Wishlist (`src/server/wishlist/`): APIs `/api/wishlist`, `/api/wishlist/[productId]`, `/api/wishlist/merge` via
+  `wishlistRoute` (same-origin, rate limits, strict Zod). Visible products only, max 100. Guests: localStorage
+  `mc_wishlist` (`src/lib/wishlist/store.ts`), merged after login.
+- Homepage content (`src/server/content/content.ts`, `content.manage`, ADMIN): `Announcement`, `HeroBanner`,
+  `FeaturedCollection` with optional schedules (`isLive`/`liveItems` in `src/lib/content/schedule.ts`). Links must pass
+  `isSafeLink` (site path or https; also a DB CHECK). Read through `getHomeContent` (cache tag `content`); with nothing
+  live the original landing content shows. The puffer hero animation is never replaced.
+- Coming soon: `Product.showBeforeLaunch` + future `launchAt` → listed with badge/countdown, no buy buttons, no offers
+  in JSON-LD. Cart/checkout still refuse it (they use launched-only visibility). Launch notices reuse
+  `BackInStockRequest`; `queueBackInStock` waits for `launchAt`.
 
 ## Email
 

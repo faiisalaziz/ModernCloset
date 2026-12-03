@@ -149,7 +149,8 @@ export async function queueLowStockAlerts(client: Client, variantIds: string[], 
 export async function queueBackInStock(limit = 200): Promise<number> {
   const categories = await loadShopCategories();
   const requests = await db.backInStockRequest.findMany({
-    where: { notifiedAt: null, variant: { isActive: true, product: visibleProductWhere(new Date(), categories.map((c) => c.id)) } },
+    // Visible AND launched: a Coming-soon product waits for its launch time.
+    where: { notifiedAt: null, variant: { isActive: true, product: { AND: [visibleProductWhere(new Date(), categories.map((c) => c.id)), { OR: [{ launchAt: null }, { launchAt: { lte: new Date() } }] }] } } },
     take: limit,
     orderBy: { createdAt: 'asc' },
     include: {

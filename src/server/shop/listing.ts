@@ -1,6 +1,7 @@
 import { Prisma } from '@/generated/prisma/client';
 import { db } from '@/lib/db';
 import { PAGE_SIZE, searchWords, sortSizes, type ShopQuery, type ShopTag } from '@/lib/shop/query';
+import { averageRating } from '@/lib/reviews/rules';
 import { visibleProductWhere } from './visibility';
 
 // Shop listing and search. One SQL query finds the matching products, their price and the total;
@@ -33,7 +34,8 @@ export function buildListingSql({ query, categoryIds, now, limit, offset = 0 }: 
 
   const productConds: Prisma.Sql[] = [
     Prisma.sql`p.status = 'PUBLISHED'`,
-    Prisma.sql`(p."launchAt" IS NULL OR p."launchAt" <= ${now})`,
+    // Launched, or shown before launch as "Coming soon" (it can't be bought until then).
+    Prisma.sql`(p."launchAt" IS NULL OR p."launchAt" <= ${now} OR p."showBeforeLaunch")`,
     Prisma.sql`p."categoryId" = ANY(${categoryIds}::text[])`,
   ];
   if (query.tags.length) productConds.push(Prisma.sql`p.tags && ${query.tags as ShopTag[]}::text[]::"ProductTag"[]`);
@@ -105,6 +107,11 @@ export type ProductCardData = {
   colors: { name: string; hex: string }[];
   soldOut: boolean;
   images: { url: string; alt: string; width: number | null; height: number | null }[];
+  /** Approved reviews (average to one decimal; null without reviews). */
+  ratingCount: number;
+  ratingAverage: number | null;
+  /** Set while the product is "Coming soon" (ISO launch time). */
+  comingSoonAt: string | null;
 };
 
 export type ShopListing = { products: ProductCardData[]; total: number; shown: number; hasMore: boolean };
@@ -136,6 +143,9 @@ export async function loadCards(picked: { id: string; price: number; mrp: number
       name: true,
       slug: true,
       tags: true,
+      launchAt: true,
+      ratingCount: true,
+      ratingSum: true,
       images: { orderBy: { position: 'asc' }, take: 2, select: { url: true, alt: true, width: true, height: true } },
       variants: {
         where: { isActive: true },
@@ -160,6 +170,9 @@ export async function loadCards(picked: { id: string; price: number; mrp: number
         colors: [...colors.values()],
         soldOut: p.variants.every((v) => v.stock - v.reservedStock <= 0),
         images: p.images.map((i) => ({ url: i.url, alt: i.alt ?? p.name, width: i.width, height: i.height })),
+        ratingCount: p.ratingCount,
+        ratingAverage: averageRating(p.ratingSum, p.ratingCount),
+        comingSoonAt: p.launchAt && p.launchAt > now ? p.launchAt.toISOString() : null,
       },
     ];
   });

@@ -1,64 +1,118 @@
-import Link from 'next/link';
-import { discountPercent, formatINR } from '@/lib/money';
-import { TAG_LABELS } from '@/lib/shop/query';
-import type { ProductCardData } from '@/server/shop/listing';
-import { ProductImage } from './ProductImage';
-import styles from './shop.module.css';
+import Link from "next/link";
+import { discountPercent, formatINR } from "@/lib/money";
+import { TAG_LABELS } from "@/lib/shop/query";
+import type { ProductCardData } from "@/server/shop/listing";
+import { Countdown } from "@/components/product/Countdown";
+import { Stars } from "@/components/reviews/Stars";
+import { WishlistHeart } from "@/components/wishlist/WishlistHeart";
+import { ProductImage } from "./ProductImage";
+import styles from "./shop.module.css";
 
 const MAX_DOTS = 5;
 
-export function ProductCard({ product, priority = false }: { product: ProductCardData; priority?: boolean }) {
+export function ProductCard({
+  product,
+  priority = false,
+}: {
+  product: ProductCardData;
+  priority?: boolean;
+}) {
   const [cover, second] = product.images;
   const off = discountPercent(product.mrp, product.price);
   const extraColors = product.colors.length - MAX_DOTS;
 
   return (
-    <Link href={`/product/${product.slug}`} className={`${styles.card} ${product.soldOut ? styles.soldOut : ''}`}>
-      <div className={styles.media}>
-        {product.tags.length > 0 && (
-          <div className={styles.badges}>
-            {product.tags.map((t) => (
-              <span key={t} className={`${styles.badge} ${styles[`badge_${t}`] ?? ''}`}>
-                {TAG_LABELS[t]}
-              </span>
-            ))}
-          </div>
-        )}
-        {cover ? (
-          <>
-            <ProductImage src={cover.url} alt={cover.alt} priority={priority} />
-            {second && <ProductImage src={second.url} alt="" className={styles.alt} />}
-          </>
-        ) : (
-          <div className={styles.noImage} aria-hidden="true">
-            MC.
-          </div>
-        )}
-        {product.soldOut && <span className={styles.soldOutTag}>Sold out</span>}
-      </div>
-      <div className={styles.info}>
-        <h3 className={styles.name}>{product.name}</h3>
-        <p className={styles.prices} style={{ margin: 0 }}>
-          <span className={styles.now}>{formatINR(product.price)}</span>
-          {off !== null && (
-            <>
-              <span className={styles.mrp}>
-                <span className="visually-hidden">MRP </span>
-                {formatINR(product.mrp)}
-              </span>
-              <span className={styles.off}>{off}% off</span>
-            </>
+    <div className={styles.cardWrap}>
+      <Link
+        href={`/product/${product.slug}`}
+        className={`${styles.card} ${product.soldOut && !product.comingSoonAt ? styles.soldOut : ""}`}
+      >
+        <div className={styles.media}>
+          {(product.tags.length > 0 || product.comingSoonAt) && (
+            <div className={styles.badges}>
+              {product.comingSoonAt && (
+                <span className={`${styles.badge} ${styles.badge_SOON}`}>
+                  Coming soon
+                </span>
+              )}
+              {product.tags.map((t) => (
+                <span
+                  key={t}
+                  className={`${styles.badge} ${styles[`badge_${t}`] ?? ""}`}
+                >
+                  {TAG_LABELS[t]}
+                </span>
+              ))}
+            </div>
           )}
-        </p>
-        {product.colors.length > 0 && (
-          <ul className={styles.dots} aria-label={`Colours: ${product.colors.map((c) => c.name).join(', ')}`}>
-            {product.colors.slice(0, MAX_DOTS).map((c) => (
-              <li key={c.name} className={styles.dot} style={{ background: c.hex }} title={c.name} />
-            ))}
-            {extraColors > 0 && <li>+{extraColors}</li>}
-          </ul>
-        )}
-      </div>
-    </Link>
+          {cover ? (
+            <>
+              <ProductImage
+                src={cover.url}
+                alt={cover.alt}
+                priority={priority}
+              />
+              {second && (
+                <ProductImage src={second.url} alt="" className={styles.alt} />
+              )}
+            </>
+          ) : (
+            <div className={styles.noImage} aria-hidden="true">
+              MC.
+            </div>
+          )}
+          {product.comingSoonAt ? (
+            <Countdown
+              to={product.comingSoonAt}
+              compact
+              className={styles.soldOutTag}
+            />
+          ) : (
+            product.soldOut && (
+              <span className={styles.soldOutTag}>Sold out</span>
+            )
+          )}
+        </div>
+        <div className={styles.info}>
+          <h3 className={styles.name}>{product.name}</h3>
+          {product.ratingCount > 0 && (
+            <Stars
+              average={product.ratingAverage}
+              count={product.ratingCount}
+              size={12}
+            />
+          )}
+          <p className={styles.prices} style={{ margin: 0 }}>
+            <span className={styles.now}>{formatINR(product.price)}</span>
+            {off !== null && (
+              <>
+                <span className={styles.mrp}>
+                  <span className="visually-hidden">MRP </span>
+                  {formatINR(product.mrp)}
+                </span>
+                <span className={styles.off}>{off}% off</span>
+              </>
+            )}
+          </p>
+          {product.colors.length > 0 && (
+            <ul
+              className={styles.dots}
+              aria-label={`Colours: ${product.colors.map((c) => c.name).join(", ")}`}
+            >
+              {product.colors.slice(0, MAX_DOTS).map((c) => (
+                <li
+                  key={c.name}
+                  className={styles.dot}
+                  style={{ background: c.hex }}
+                  title={c.name}
+                />
+              ))}
+              {extraColors > 0 && <li>+{extraColors}</li>}
+            </ul>
+          )}
+        </div>
+      </Link>
+      <WishlistHeart productId={product.id} productName={product.name} />
+    </div>
   );
 }

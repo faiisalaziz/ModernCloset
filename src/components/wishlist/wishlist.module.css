@@ -1,0 +1,75 @@
+/* Wishlist heart (cards and product page). */
+
+.wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.card {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+}
+
+.heart {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, #fff 88%, transparent);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.heart:hover {
+  transform: scale(1.06);
+}
+
+.heart svg {
+  width: 20px;
+  height: 20px;
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  transition: fill 0.2s;
+}
+
+.heart[aria-pressed='true'] svg {
+  fill: var(--accent, #e8641c);
+  stroke: var(--accent, #e8641c);
+}
+
+.large .heart {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1.5px solid var(--ink);
+  background: transparent;
+  font: 600 15px var(--sans);
+}
+
+.msg {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: max-content;
+  max-width: 220px;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heart {
+    transition: none;
+  }
+}

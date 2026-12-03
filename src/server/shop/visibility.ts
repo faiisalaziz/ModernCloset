@@ -75,7 +75,8 @@ export function subtreeIds(categories: ShopCategory[], rootId: string): string[]
 export function visibleProductWhere(now: Date, visibleCategoryIds: string[]): Prisma.ProductWhereInput {
   return {
     status: 'PUBLISHED',
-    OR: [{ launchAt: null }, { launchAt: { lte: now } }],
+    // Launched, or shown before launch as "Coming soon" (never purchasable until launchAt: see isPurchasable).
+    OR: [{ launchAt: null }, { launchAt: { lte: now } }, { showBeforeLaunch: true }],
     categoryId: { in: visibleCategoryIds },
   };
 }
