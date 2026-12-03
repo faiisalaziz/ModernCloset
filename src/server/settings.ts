@@ -46,6 +46,12 @@ export const SETTING_SCHEMAS = {
   'inventory.lowStockThreshold': z.number().int().min(0).max(10_000),
   /** Who gets store alerts (new order, low stock, payment issues). Empty = every ADMIN. */
   'email.alertRecipients': z.array(z.email()).max(10),
+  /** Days after delivery a customer can ask for a return or exchange (until the end of that day, India time). */
+  'returns.windowDays': z.number().int().min(0).max(90),
+  /** Reasons customers choose from (code is stored on the request). */
+  'returns.reasons': z.array(z.object({ code: z.string().regex(/^[a-z0-9_]{2,40}$/), label: z.string().min(2).max(80) })).min(1).max(12),
+  /** Refund the shipping charge too, when every item of the order has been returned. */
+  'returns.refundShipping': z.boolean(),
 } as const;
 
 export type SettingKey = keyof typeof SETTING_SCHEMAS;
@@ -78,6 +84,14 @@ export const DEFAULT_SETTINGS: Settings = {
   'inventory.lowStockThreshold': 5,
   'cart.maxQtyPerItem': 5,
   'email.alertRecipients': [],
+  'returns.windowDays': 7,
+  'returns.reasons': [
+    { code: 'wrong_size', label: 'Wrong size' },
+    { code: 'defective_or_damaged', label: 'Defective or damaged' },
+    { code: 'not_as_shown', label: 'Not as shown' },
+    { code: 'changed_my_mind', label: 'Changed my mind' },
+  ],
+  'returns.refundShipping': false,
 };
 
 /** All settings, with defaults for anything missing or invalid. */

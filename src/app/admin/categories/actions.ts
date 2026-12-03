@@ -17,6 +17,7 @@ export async function saveCategoryAction(_prev: CategoryFormState, formData: For
     slug: str(formData.get('slug')),
     parentId: str(formData.get('parentId')),
     isActive: formData.get('isActive') === 'on',
+    nonReturnable: formData.get('nonReturnable') === 'on',
   };
   if (!id) {
     const r = await categories.createCategory(input, user);

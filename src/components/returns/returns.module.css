@@ -1,0 +1,98 @@
+/* Customer returns form and the returns list on order pages. */
+
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+
+.item {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--stone) 70%, transparent);
+  border-radius: 12px;
+}
+
+.pick {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  cursor: pointer;
+}
+
+.pick img,
+.thumb {
+  width: 52px;
+  height: 65px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--bone);
+  flex: none;
+}
+
+.pick small {
+  display: block;
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.disabled {
+  opacity: 0.55;
+}
+
+.tag {
+  color: #7a4d00 !important;
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding-left: 30px;
+  font-size: 14px;
+}
+
+.options select {
+  min-height: 40px;
+  width: auto;
+}
+
+.choice {
+  display: grid;
+  gap: 10px;
+  font-size: 15px;
+}
+
+.choice label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.choice small {
+  color: var(--mute);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.list li {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bone);
+}
+
+.list small {
+  display: block;
+  color: var(--mute);
+}

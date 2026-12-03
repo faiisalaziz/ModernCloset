@@ -48,7 +48,7 @@ export default async function EditCategoryPage({
       <div className={styles.stack}>
         <CategoryForm
           key={category.updatedAt.toISOString()}
-          initial={{ id: category.id, name: category.name, slug: category.slug, parentId: category.parentId, isActive: category.isActive }}
+          initial={{ id: category.id, name: category.name, slug: category.slug, parentId: category.parentId, isActive: category.isActive, nonReturnable: category.nonReturnable }}
           categories={categories}
           blockers={blockers}
         />

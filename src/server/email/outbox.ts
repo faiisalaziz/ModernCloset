@@ -83,7 +83,7 @@ export async function adminRecipients(client: Client = db): Promise<string[]> {
   return admins.map((a) => a.email);
 }
 
-export async function queueAdminAlert<N extends 'adminNewOrder' | 'adminLowStock' | 'adminPaymentIssue'>(client: Client, input: Omit<QueueInput<N>, 'to'>): Promise<number> {
+export async function queueAdminAlert<N extends 'adminNewOrder' | 'adminLowStock' | 'adminPaymentIssue' | 'adminNewReturn'>(client: Client, input: Omit<QueueInput<N>, 'to'>): Promise<number> {
   let n = 0;
   for (const to of await adminRecipients(client)) if (await queueEmail(client, { ...input, to })) n++;
   return n;

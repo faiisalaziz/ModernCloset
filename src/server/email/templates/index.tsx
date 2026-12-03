@@ -309,6 +309,123 @@ export const adminPaymentIssue = define<{ kind: string; message: string; orderNu
   sample: { kind: 'AMOUNT_MISMATCH', message: 'Razorpay captured ₹6,397 but the order total is ₹6,497.', orderNumber: 'WEB-2026-000123', adminLink: `${SITE}/admin/payment-issues` },
 });
 
+// ───────── Returns and exchanges ─────────
+
+type ReturnEmail = { returnNumber: string; orderNumber: string; link: string; type: 'REFUND' | 'EXCHANGE'; items: { name: string; variant: string; qty: number; exchangeTo: string | null }[] };
+const sampleReturn: ReturnEmail = {
+  returnNumber: 'RET-2026-000007',
+  orderNumber: 'WEB-2026-000123',
+  link: orderLink,
+  type: 'EXCHANGE',
+  items: [{ name: 'Arctic Puffer Jacket', variant: 'Navy · M', qty: 1, exchangeTo: 'Navy · L' }],
+};
+
+function ReturnLines({ p }: { p: ReturnEmail }) {
+  return (
+    <Section style={{ backgroundColor: C.bone, borderRadius: '12px', padding: '12px 16px', margin: '0 0 16px' }}>
+      {p.items.map((i, n) => (
+        <Text key={n} style={{ ...s.p, margin: '0 0 6px' }}>
+          {`${i.name} (${i.variant}) × ${i.qty}${i.exchangeTo ? ` → ${i.exchangeTo}` : ''}`}
+        </Text>
+      ))}
+    </Section>
+  );
+}
+
+export const returnRequested = define<ReturnEmail>({
+  label: 'Return requested',
+  audience: 'customer',
+  subject: (p) => `We’ve received your ${p.type === 'EXCHANGE' ? 'exchange' : 'return'} request ${p.returnNumber}`,
+  body: (p, b) => (
+    <Layout preview="We’ll review it and get back to you soon." brand={b}>
+      <Text style={s.h1}>{p.type === 'EXCHANGE' ? 'Exchange requested' : 'Return requested'}</Text>
+      <Text style={s.p}>
+        Thanks. We’ve received request <b>{p.returnNumber}</b> for order {p.orderNumber}. We’ll review it, usually within a working day, and email you the next steps.
+      </Text>
+      <ReturnLines p={p} />
+      <Cta href={p.link}>View your order</Cta>
+    </Layout>
+  ),
+  sample: sampleReturn,
+});
+
+export const returnApproved = define<ReturnEmail & { method: 'PICKUP' | 'CUSTOMER_SHIPS'; address: string | null }>({
+  label: 'Return approved',
+  audience: 'customer',
+  subject: (p) => `${p.type === 'EXCHANGE' ? 'Exchange' : 'Return'} ${p.returnNumber} approved`,
+  body: (p, b) => (
+    <Layout preview={p.method === 'PICKUP' ? 'We’ll arrange a pickup.' : 'Please send the item back to us.'} brand={b}>
+      <Text style={s.h1}>{p.type === 'EXCHANGE' ? 'Exchange approved' : 'Return approved'}</Text>
+      <ReturnLines p={p} />
+      {p.method === 'PICKUP' ? (
+        <Text style={s.p}>Our courier partner will contact you to pick the item up. Please pack it with its tags, in its original packaging if you still have it.</Text>
+      ) : (
+        <Text style={s.p}>
+          Please pack the item with its tags and send it to us{p.address ? `: ${p.address}` : '.'} Write <b>{p.returnNumber}</b> on the parcel.
+        </Text>
+      )}
+      <Text style={s.p}>
+        {p.type === 'EXCHANGE'
+          ? 'We’ve put your new size aside. As soon as the original reaches us and passes a quick check, we’ll send the new size.'
+          : 'Once the item reaches us and passes a quick check, we’ll refund you to your original payment method.'}
+      </Text>
+      <Cta href={p.link}>View your order</Cta>
+    </Layout>
+  ),
+  sample: { ...sampleReturn, method: 'CUSTOMER_SHIPS', address: '12 MG Road, Bengaluru, Karnataka 560001' },
+});
+
+export const returnRejected = define<ReturnEmail & { reason: string }>({
+  label: 'Return rejected',
+  audience: 'customer',
+  subject: (p) => `About your ${p.type === 'EXCHANGE' ? 'exchange' : 'return'} request ${p.returnNumber}`,
+  body: (p, b) => (
+    <Layout preview="We couldn’t accept this request." brand={b}>
+      <Text style={s.h1}>We couldn’t accept this request</Text>
+      <ReturnLines p={p} />
+      <Text style={s.p}>{p.reason}</Text>
+      <Text style={s.small}>Questions? Reply to this email and we’ll help.</Text>
+      <Cta href={p.link}>View your order</Cta>
+    </Layout>
+  ),
+  sample: { ...sampleReturn, reason: 'The item shows signs of wear, so we can’t accept it back.' },
+});
+
+export const returnReceived = define<ReturnEmail>({
+  label: 'Return received',
+  audience: 'customer',
+  subject: (p) => `We’ve received your ${p.type === 'EXCHANGE' ? 'exchange' : 'return'} ${p.returnNumber}`,
+  body: (p, b) => (
+    <Layout preview={p.type === 'EXCHANGE' ? 'Your new size is being packed.' : 'Your refund is next.'} brand={b}>
+      <Text style={s.h1}>Got it, thanks</Text>
+      <ReturnLines p={p} />
+      <Text style={s.p}>
+        {p.type === 'EXCHANGE'
+          ? 'The item is back with us. Your new size is being packed now; you’ll get a tracking link when it ships.'
+          : 'The item is back with us. Your refund will be on its way shortly; we’ll email you when it’s done.'}
+      </Text>
+      <Cta href={p.link}>View your order</Cta>
+    </Layout>
+  ),
+  sample: sampleReturn,
+});
+
+export const adminNewReturn = define<{ returnNumber: string; orderNumber: string; type: 'REFUND' | 'EXCHANGE'; reason: string; lines: number; adminLink: string }>({
+  label: 'Admin: new return request',
+  audience: 'admin',
+  subject: (p) => `New ${p.type === 'EXCHANGE' ? 'exchange' : 'return'} request ${p.returnNumber}`,
+  body: (p, b) => (
+    <Layout preview={`${p.orderNumber} · ${p.reason}`} brand={b} admin>
+      <Text style={s.h1}>New {p.type === 'EXCHANGE' ? 'exchange' : 'return'} request</Text>
+      <Text style={s.p}>
+        <b>{p.returnNumber}</b> for order {p.orderNumber} · {p.lines} line{p.lines === 1 ? '' : 's'} · {p.reason}
+      </Text>
+      <Cta href={p.adminLink}>Review in admin</Cta>
+    </Layout>
+  ),
+  sample: { returnNumber: 'RET-2026-000007', orderNumber: 'WEB-2026-000123', type: 'EXCHANGE', reason: 'Wrong size', lines: 1, adminLink: `${SITE}/admin/returns` },
+});
+
 export const TEMPLATES = {
   welcome,
   verifyEmail,
@@ -324,6 +441,11 @@ export const TEMPLATES = {
   adminNewOrder,
   adminLowStock,
   adminPaymentIssue,
+  returnRequested,
+  returnApproved,
+  returnRejected,
+  returnReceived,
+  adminNewReturn,
 } as const;
 
 export type TemplateName = keyof typeof TEMPLATES;

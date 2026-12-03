@@ -25,8 +25,20 @@ export type SettingsFormValues = {
   expiryMinutes: string;
   lowStockThreshold: string;
   alertEmails: string;
+  returnWindowDays: string;
+  /** One reason per line. */
+  returnReasons: string;
+  refundShipping: boolean;
   invoicePrefix: string;
 };
+
+/** "Wrong size" → "wrong_size" (the code stored on return requests). */
+export const reasonCode = (label: string) =>
+  label
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 40);
 
 const pct = (label: string) =>
   z
@@ -86,6 +98,22 @@ export const settingsFormSchema = z
       .transform((s) => [...new Set(s.split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))])
       .refine((list) => list.length <= 10, { error: 'At most 10 addresses.' })
       .refine((list) => list.every((e) => z.email().safeParse(e).success), { error: 'One of these isn’t a valid email address.' }),
+    returnWindowDays: z
+      .string()
+      .trim()
+      .regex(/^\d{1,2}$/, { error: 'Enter whole days, 0 to 90.' })
+      .transform(Number)
+      .refine((n) => n <= 90, { error: 'Enter whole days, 0 to 90.' }),
+    // One reason per line; the code stored on requests is made from the wording.
+    returnReasons: z
+      .string()
+      .transform((s) =>
+        [...new Map(s.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((label) => [reasonCode(label), label.slice(0, 80)] as const)).entries()]
+          .filter(([code]) => code.length >= 2)
+          .map(([code, label]) => ({ code, label })),
+      )
+      .refine((l) => l.length >= 1 && l.length <= 12, { error: 'Give 1 to 12 reasons, one per line.' }),
+    refundShipping: z.boolean(),
     invoicePrefix: z
       .string()
       .trim()
@@ -124,6 +152,9 @@ export function formToSettings(v: z.infer<typeof settingsFormSchema>): Partial<S
     'orders.expiryMinutes': v.expiryMinutes,
     'inventory.lowStockThreshold': v.lowStockThreshold,
     'email.alertRecipients': v.alertEmails,
+    'returns.windowDays': v.returnWindowDays,
+    'returns.reasons': v.returnReasons,
+    'returns.refundShipping': v.refundShipping,
     'invoice.prefix': v.invoicePrefix,
   };
 }
@@ -151,6 +182,9 @@ export function settingsToForm(s: Settings): SettingsFormValues {
     expiryMinutes: String(s['orders.expiryMinutes']),
     lowStockThreshold: String(s['inventory.lowStockThreshold']),
     alertEmails: s['email.alertRecipients'].join(', '),
+    returnWindowDays: String(s['returns.windowDays']),
+    returnReasons: s['returns.reasons'].map((r) => r.label).join('\n'),
+    refundShipping: s['returns.refundShipping'],
     invoicePrefix: s['invoice.prefix'],
   };
 }

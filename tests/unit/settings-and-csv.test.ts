@@ -46,6 +46,9 @@ describe('settings validation', () => {
     expiryMinutes: '30',
     lowStockThreshold: '5',
     alertEmails: '',
+    returnWindowDays: '7',
+    returnReasons: 'Wrong size\nDefective or damaged\nNot as shown\nChanged my mind',
+    refundShipping: false,
     invoicePrefix: 'mc',
   };
 
@@ -64,6 +67,14 @@ describe('settings validation', () => {
       'orders.expiryMinutes': 30,
       'inventory.lowStockThreshold': 5,
       'email.alertRecipients': [],
+      'returns.windowDays': 7,
+      'returns.reasons': [
+        { code: 'wrong_size', label: 'Wrong size' },
+        { code: 'defective_or_damaged', label: 'Defective or damaged' },
+        { code: 'not_as_shown', label: 'Not as shown' },
+        { code: 'changed_my_mind', label: 'Changed my mind' },
+      ],
+      'returns.refundShipping': false,
     });
   });
 

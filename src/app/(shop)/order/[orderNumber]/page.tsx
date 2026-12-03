@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { PayButton } from '@/components/checkout/PayButton';
 import styles from '@/components/checkout/checkout.module.css';
+import { OrderReturns } from '@/components/returns/OrderReturns';
+import { returnOptions } from '@/server/returns/returns';
 import { imageUrl } from '@/lib/catalog/image-rules';
 import { isCloudinaryUrl } from '@/lib/catalog/cloudinary-loader';
 import { formatINR } from '@/lib/money';
@@ -33,6 +35,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const statusClass = ['PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED'].includes(order.status) ? styles.statusPaid : ['CANCELLED', 'FAILED'].includes(order.status) ? styles.statusBad : '';
   const intra = order.igstTotal === 0 && order.taxTotal > 0;
   const lastFailure = order.payments.find((p) => p.status === 'FAILED' && p.errorDescription)?.errorDescription ?? null;
+  const returns = await returnOptions(order.orderNumber, { userId: user?.id ?? null, token });
   const captured = order.payments.some((p) => p.status === 'CAPTURED' || p.status === 'REFUNDED');
   const refund = order.refunds[0] ?? null;
   const paidStatuses = ['PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'RETURN_REQUESTED', 'RETURNED'];
@@ -118,6 +121,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
             </p>
           </section>
 
+          {returns && <OrderReturns options={returns} href={`/order/${order.orderNumber}/return${token ? `?t=${encodeURIComponent(token)}` : ''}`} />}
           <section className={styles.step} aria-labelledby="o-history">
             <h2 id="o-history" className={styles.stepHead}>
               History

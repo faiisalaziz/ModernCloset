@@ -67,8 +67,11 @@ export async function applyRefundStatus(refundId: string, status: RefundStatus) 
     if (r.status === status) return;
     if (r.status === 'PROCESSED') return; // a processed refund never goes back
     await tx.refund.update({ where: { id: r.id }, data: { status, ...(status === 'PROCESSED' ? { processedAt: new Date() } : {}) } });
+    if (status === 'FAILED') await tx.returnRequest.updateMany({ where: { refundId: r.id }, data: { refundId: null, refundAmount: null } });
     if (status !== 'PROCESSED') return;
     await queueRefundEmail(tx, r.id); // same key as an earlier late-payment notice: never sent twice
+    // A return refunded by this refund is now REFUNDED.
+    await tx.returnRequest.updateMany({ where: { refundId: r.id, status: 'RECEIVED' }, data: { status: 'REFUNDED' } });
 
     const done = await tx.refund.aggregate({ where: { paymentId: r.paymentId, status: 'PROCESSED' }, _sum: { amount: true } });
     if ((done._sum.amount ?? 0) < r.payment.amount) return; // partial refund: payment stays CAPTURED

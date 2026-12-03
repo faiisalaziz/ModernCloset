@@ -60,7 +60,15 @@ export const refundSchema = z.strictObject({
   idempotencyKey: z.uuid(),
   /** Set when approving a customer's/store's refund request. */
   requestId: z.string().trim().min(1).max(40).optional(),
+  /** Set when refunding a received return (Admin › Returns); the return is linked to this refund. */
+  returnRequestId: z.string().trim().min(1).max(40).optional(),
 });
+
+class RefundAbort extends Error {
+  constructor(public result: RefundResult) {
+    super('refund aborted');
+  }
+}
 
 export type RefundResult = { ok: true; message: string; refundId: string } | { ok: false; status: number; message: string; field?: string };
 
@@ -102,6 +110,13 @@ export async function issueRefund(actor: Actor, raw: unknown): Promise<RefundRes
       const refund = await tx.refund.create({
         data: { paymentId: payment.id, orderId: order.id, amount: amount!, reason: input.reason, createdById: actor.id, idempotencyKey: input.idempotencyKey },
       });
+      if (input.returnRequestId) {
+        const linked = await tx.returnRequest.updateMany({
+          where: { id: input.returnRequestId, orderId: order.id, status: 'RECEIVED', refundId: null },
+          data: { refundId: refund.id, refundAmount: amount! },
+        });
+        if (linked.count === 0) throw new RefundAbort({ ok: false, status: 409, message: 'This return was already refunded, or isn’t ready for a refund.' });
+      }
       await logAudit({
         actor,
         action: 'refund.issue',
@@ -114,6 +129,7 @@ export async function issueRefund(actor: Actor, raw: unknown): Promise<RefundRes
       return { refundId: refund.id, razorpayPaymentId: payment.razorpayPaymentId!, order };
     });
   } catch (e) {
+    if (e instanceof RefundAbort) return e.result;
     // Same key submitted twice at the same moment: the unique index lets only one through.
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
       const won = await db.refund.findUnique({ where: { idempotencyKey: input.idempotencyKey }, select: { id: true } });
@@ -131,6 +147,8 @@ export async function issueRefund(actor: Actor, raw: unknown): Promise<RefundRes
     if (r.status === 'failed') throw new GatewayError('Razorpay reported the refund as failed.', 0);
   } catch (e) {
     await db.refund.updateMany({ where: { id: refundId, status: 'PENDING' }, data: { status: 'FAILED' } });
+    // A return linked to this refund can be refunded again once the problem is fixed.
+    await db.returnRequest.updateMany({ where: { refundId }, data: { refundId: null, refundAmount: null } });
     // The request can be approved again once the problem is fixed.
     if (input.requestId) await db.refundRequest.updateMany({ where: { id: input.requestId, status: 'APPROVED' }, data: { status: 'REQUESTED', decidedById: null, decidedAt: null } });
     const why = e instanceof GatewayError ? e.message : 'unexpected error';

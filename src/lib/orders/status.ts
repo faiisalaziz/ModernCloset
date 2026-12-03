@@ -11,7 +11,8 @@ export const ALLOWED_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = 
   SHIPPED: ['DELIVERED', 'RETURN_REQUESTED'],
   DELIVERED: ['RETURN_REQUESTED'],
   RETURN_REQUESTED: ['RETURNED', 'DELIVERED'],
-  RETURNED: ['REFUNDED'],
+  // RETURN_REQUESTED again: a second (partial) return inside the window.
+  RETURNED: ['REFUNDED', 'RETURN_REQUESTED'],
   // A failed payment can still be retried and paid.
   FAILED: ['PAID', 'CANCELLED'],
   // PAID only for a late payment: captured after the reservation expired, with the stock still
@@ -76,10 +77,7 @@ export const STAFF_TRANSITIONS: readonly StaffTransition[] = [
   { from: 'PENDING', to: 'CANCELLED', permission: 'orders.manage', label: 'Cancel order' },
   { from: 'PAID', to: 'CANCELLED', permission: 'orders.manage', label: 'Cancel order' },
   { from: 'PROCESSING', to: 'CANCELLED', permission: 'orders.manage', label: 'Cancel order' },
-  { from: 'SHIPPED', to: 'RETURN_REQUESTED', permission: 'returns.manage', label: 'Return requested' },
-  { from: 'DELIVERED', to: 'RETURN_REQUESTED', permission: 'returns.manage', label: 'Return requested' },
-  { from: 'RETURN_REQUESTED', to: 'RETURNED', permission: 'returns.manage', label: 'Return received' },
-  { from: 'RETURN_REQUESTED', to: 'DELIVERED', permission: 'returns.manage', label: 'Reject return' },
+  // Returns (RETURN_REQUESTED, RETURNED) are driven by Admin › Returns, not set by hand here.
 ];
 
 export function staffTransition(from: OrderStatus, to: OrderStatus): StaffTransition | undefined {

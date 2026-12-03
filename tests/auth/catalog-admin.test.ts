@@ -171,6 +171,9 @@ describe('settings', () => {
     expiryMinutes: '45',
     lowStockThreshold: '5',
     alertEmails: '',
+    returnWindowDays: '7',
+    returnReasons: 'Wrong size\nDefective or damaged\nNot as shown\nChanged my mind',
+    refundShipping: false,
     invoicePrefix: 'MCX',
   };
 

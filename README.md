@@ -183,6 +183,23 @@ on shipping** (off by default; ask your CA).
 - **What counts as a sale:** paid orders (on the day they were paid, India time) minus refunds that Razorpay
   processed (on the day they were processed). Unpaid orders and pending refunds never count.
 
+## Returns and size exchanges
+
+Customers see **Return or exchange** on a delivered order for 7 days (Settings › Returns and exchanges): they pick
+items and quantities, a reason, optional photos (needs Cloudinary), and a refund or a different size (only sizes in
+stock are offered). Guests use their order link. Final-sale products or categories (tick box on the product or
+category) can't be returned.
+
+**Admin › Returns**: approve (we pick it up, or the customer ships it) or reject with a reason → mark received and
+inspect each item (restock or write off) → for a refund, an admin refunds through Razorpay exactly what was paid for
+those items (shipping too only if you tick "Refund the shipping charge" in Settings and the whole order came back);
+for an exchange, the new size is held from approval and a free replacement order (`kind: exchange`) appears in Orders,
+ready to pack and ship as usual. The customer gets an email at each step.
+
+**GST credit notes are not generated yet.** Ask your CA whether refunded returns need a credit note (usually yes,
+Section 34 CGST Act, own number series, reported in GSTR-1) and how same-price exchanges should be treated. The data
+needed (taxable value and GST per returned item) is already stored.
+
 ## Coupons
 
 **Admin › Coupons** (admins): create codes with a percentage (optionally capped) or a flat amount off, a minimum

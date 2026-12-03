@@ -27,7 +27,7 @@ export function SettingsForm({ initial, states }: { initial: SettingsFormValues;
 
   const errors = state.ok ? {} : (state.errors ?? {});
   const set = <K extends keyof SettingsFormValues>(k: K) => (v: SettingsFormValues[K]) => setValues((s) => ({ ...s, [k]: v }));
-  const text = (k: Exclude<keyof SettingsFormValues, 'pricesIncludeGst' | 'shippingTaxable'>) => ({
+  const text = (k: Exclude<keyof SettingsFormValues, 'pricesIncludeGst' | 'shippingTaxable' | 'refundShipping'>) => ({
     name: k,
     value: values[k],
     error: errors[k],
@@ -93,6 +93,20 @@ export function SettingsForm({ initial, states }: { initial: SettingsFormValues;
           <TextField label="Low stock alert at (units available)" inputMode="numeric" required hint="Variants with this many or fewer available show as low stock. Default 5." {...text('lowStockThreshold')} />
           <TextField label="Store alert emails" placeholder="Every admin" hint="New orders, low stock and payment problems go here. Separate several with commas. Empty = every admin account." {...text('alertEmails')} />
         </div>
+      </section>
+
+      <section className={styles.panel} aria-labelledby="s-returns">
+        <h2 id="s-returns">Returns and exchanges</h2>
+        <div className={styles.grid2}>
+          <TextField label="Return window (days after delivery)" inputMode="numeric" required hint="Customers can ask until the end of this day (India time). 0 turns returns off." {...text('returnWindowDays')} />
+          <TextareaField label="Reasons customers can choose" rows={4} required hint="One per line." {...text('returnReasons')} />
+        </div>
+        <CheckboxField
+          name="refundShipping"
+          label="Refund the shipping charge too, when every item of an order is returned"
+          checked={values.refundShipping}
+          onChange={(e) => set('refundShipping')(e.target.checked)}
+        />
       </section>
 
       <section className={styles.panel} aria-labelledby="s-invoice">

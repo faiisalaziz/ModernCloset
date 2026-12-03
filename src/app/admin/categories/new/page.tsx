@@ -15,7 +15,7 @@ export default async function NewCategoryPage({ searchParams }: { searchParams: 
     <>
       <PageHeader title="New category" description={<Link href="/admin/categories">← All categories</Link>} />
       <CategoryForm
-        initial={{ name: '', slug: '', parentId: categories.some((c) => c.id === parent) ? parent! : null, isActive: true }}
+        initial={{ name: '', slug: '', parentId: categories.some((c) => c.id === parent) ? parent! : null, isActive: true, nonReturnable: false }}
         categories={categories}
         blockers={[]}
       />

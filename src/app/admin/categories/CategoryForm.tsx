@@ -18,7 +18,7 @@ export function CategoryForm({
   categories,
   blockers,
 }: {
-  initial: { id?: string; name: string; slug: string; parentId: string | null; isActive: boolean };
+  initial: { id?: string; name: string; slug: string; parentId: string | null; isActive: boolean; nonReturnable: boolean };
   categories: Option[];
   /** Why it can't be deleted (products / subcategories), shown before trying. */
   blockers: string[];
@@ -31,8 +31,9 @@ export function CategoryForm({
   const [slugTouched, setSlugTouched] = useState(Boolean(initial.id));
   const [parentId, setParentId] = useState(initial.parentId ?? '');
   const [isActive, setIsActive] = useState(initial.isActive);
+  const [nonReturnable, setNonReturnable] = useState(initial.nonReturnable);
 
-  const dirty = name !== initial.name || slug !== initial.slug || parentId !== (initial.parentId ?? '') || isActive !== initial.isActive;
+  const dirty = name !== initial.name || slug !== initial.slug || parentId !== (initial.parentId ?? '') || isActive !== initial.isActive || nonReturnable !== initial.nonReturnable;
   useUnsavedChanges(dirty && !pending);
 
   useEffect(() => {
@@ -81,6 +82,7 @@ export function CategoryForm({
         <SelectField name="parentId" label="Parent category" placeholder="None (top level)" options={parentOptions} value={parentId} onChange={(e) => setParentId(e.target.value)} error={errors.parentId} />
       </div>
       <CheckboxField name="isActive" label="Active (shown in the store)" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
+      <CheckboxField name="nonReturnable" label="Final sale: items in this category (and its subcategories) can’t be returned or exchanged" checked={nonReturnable} onChange={(e) => setNonReturnable(e.target.checked)} />
       <div className={styles.spread}>
         <Button type="submit" disabled={pending}>
           {pending ? 'Saving…' : initial.id ? 'Save category' : 'Create category'}

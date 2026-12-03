@@ -67,6 +67,7 @@ export default async function EditProductPage({
           defaultPrice: paiseToRupeesInput(product.defaultPrice),
           gstRateOverride: product.gstRateOverride === null ? '' : String(product.gstRateOverride / 100),
           hsnCode: product.hsnCode ?? '',
+          nonReturnable: product.nonReturnable,
           seoTitle: product.seoTitle ?? '',
           seoDescription: product.seoDescription ?? '',
           sizeGuideId: product.sizeGuideId ?? '',

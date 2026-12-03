@@ -73,6 +73,8 @@ export const productInputSchema = z
         .regex(/^(\d{4}|\d{6}|\d{8})$/, { error: 'HSN codes are 4, 6 or 8 digits, e.g. 6109.' })
         .optional(),
     ),
+    // Final sale: can't be returned or exchanged.
+    nonReturnable: z.boolean().default(false),
     seoTitle: optionalText(70),
     seoDescription: optionalText(160),
     sizeGuideId: z.preprocess(blank, z.string().optional()),

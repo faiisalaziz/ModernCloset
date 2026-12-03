@@ -30,6 +30,8 @@ export const categoryInputSchema = z.object({
   ),
   parentId: z.preprocess(blank, z.string().max(40).optional()),
   isActive: z.boolean().default(true),
+  // Final sale for everything in it (and its subcategories).
+  nonReturnable: z.boolean().default(false),
 });
 
 const slugTaken = (exceptId?: string) => async (slug: string) =>
@@ -66,7 +68,7 @@ export async function createCategory(raw: Record<string, unknown>, actor: Actor)
     const created = await db.$transaction(async (tx) => {
       const last = await tx.category.aggregate({ where: { parentId: input.parentId ?? null }, _max: { sortOrder: true } });
       const c = await tx.category.create({
-        data: { name: input.name, slug: slug!, parentId: input.parentId ?? null, isActive: input.isActive, sortOrder: (last._max.sortOrder ?? -1) + 1 },
+        data: { name: input.name, slug: slug!, parentId: input.parentId ?? null, isActive: input.isActive, nonReturnable: input.nonReturnable, sortOrder: (last._max.sortOrder ?? -1) + 1 },
       });
       await logAudit({ tx, actor, action: 'category.create', entity: 'Category', entityId: c.id, after: c });
       return c;
@@ -100,7 +102,7 @@ export async function updateCategory(id: string, raw: Record<string, unknown>, a
         : before.sortOrder;
       const after = await tx.category.update({
         where: { id },
-        data: { name: input.name, slug, parentId: input.parentId ?? null, isActive: input.isActive, sortOrder },
+        data: { name: input.name, slug, parentId: input.parentId ?? null, isActive: input.isActive, nonReturnable: input.nonReturnable, sortOrder },
       });
       await logAudit({ tx, actor, action: 'category.update', entity: 'Category', entityId: id, before, after });
     });

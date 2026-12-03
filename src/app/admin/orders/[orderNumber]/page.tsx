@@ -70,6 +70,24 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
         <span>Placed {when.format(order.placedAt)}</span>
         {order.invoice && <span>· Invoice {order.invoice.invoiceNumber}</span>}
         {order.cancelReason && <span>· Cancel reason: {order.cancelReason.toLowerCase()}</span>}
+        {order.exchangeFor && (
+          <span>
+            · Replacement for{' '}
+            <Link href={`/admin/returns/${order.exchangeFor.id}`} style={{ textDecoration: 'underline' }}>
+              {order.exchangeFor.number}
+            </Link>{' '}
+            (order {order.exchangeFor.order.orderNumber}), no charge
+          </span>
+        )}
+        {order.returns.map((r) => (
+          <span key={r.id}>
+            ·{' '}
+            <Link href={`/admin/returns/${r.id}`} style={{ textDecoration: 'underline' }}>
+              {r.number}
+            </Link>{' '}
+            ({r.type === 'EXCHANGE' ? 'exchange' : 'return'}, {r.status.toLowerCase()})
+          </span>
+        ))}
       </div>
 
       {order.paymentIssues.length > 0 && (

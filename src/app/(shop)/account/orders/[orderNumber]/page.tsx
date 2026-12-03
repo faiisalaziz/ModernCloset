@@ -15,6 +15,8 @@ import { STATUS_LABELS } from '@/lib/orders/status';
 import { trackingLink } from '@/lib/shipping/couriers';
 import { requireUser } from '@/server/auth/session';
 import { getMyOrder } from '@/server/account/orders';
+import { OrderReturns } from '@/components/returns/OrderReturns';
+import { returnOptions } from '@/server/returns/returns';
 
 export const metadata: Metadata = { title: 'Order details', robots: { index: false, follow: false } };
 
@@ -36,6 +38,7 @@ export default async function MyOrderPage({ params }: { params: Promise<{ orderN
   const track = trackingLink(order.courierName, order.trackingNumber);
   const refundRequest = order.refundRequests[0];
   const canCancel = customerCanCancel(order.status) && !expired;
+  const returns = await returnOptions(order.orderNumber, { userId: user.id, token: null });
 
   return (
     <>
@@ -84,6 +87,7 @@ export default async function MyOrderPage({ params }: { params: Promise<{ orderN
             </ul>
           </section>
 
+          {returns && <OrderReturns options={returns} href={`/order/${order.orderNumber}/return`} />}
           <section className={styles.section} aria-labelledby="timeline">
             <div className={styles.sectionHead}>
               <h2 id="timeline">Status</h2>

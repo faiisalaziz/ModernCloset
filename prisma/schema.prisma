@@ -115,6 +115,8 @@ model User {
   refundRequests    RefundRequest[]      @relation("RefundRequestedBy")
   refundsIssued     Refund[]             @relation("RefundCreatedBy")
   orderNotes        OrderNote[]
+  returnRequests    ReturnRequest[]
+  returnsDecided    ReturnRequest[]      @relation("ReturnDecidedBy")
   refundDecisions   RefundRequest[]      @relation("RefundDecidedBy")
   stockMovements    StockMovement[]
   auditLogs         AuditLog[]
@@ -204,6 +206,8 @@ model Category {
   imagePublicId String? // Cloudinary file behind imageUrl, deleted when replaced
   sortOrder     Int      @default(0)
   isActive      Boolean  @default(true)
+  // Final sale for everything in this category and its subcategories.
+  nonReturnable Boolean  @default(false)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -231,6 +235,8 @@ model Product {
   gstRateOverride  Int? // basis points; null = use the default GST setting
   // HSN code for GST invoices (4, 6 or 8 digits). Required to publish.
   hsnCode          String?
+  // Final sale: can't be returned or exchanged (a category can also be marked).
+  nonReturnable    Boolean       @default(false)
   seoTitle         String?
   seoDescription   String?
   launchAt         DateTime?
@@ -294,6 +300,7 @@ model ProductVariant {
   orderItems     OrderItem[]
   backInStock    BackInStockRequest[]
   stockMovements StockMovement[]
+  exchangeItems  ReturnItem[]         @relation("ExchangeVariant")
 
   @@unique([productId, colorId, size])
   @@index([colorId])
@@ -413,6 +420,9 @@ model Order {
   cgstTotal        Int           @default(0)
   sgstTotal        Int           @default(0)
   igstTotal        Int           @default(0)
+  // Exchange orders: a zero-value replacement linked to the return it came from.
+  kind             OrderKind     @default(ORDER)
+  returnRequestId  String?       @unique
   // Checkout safety: one order per checkout attempt, and reuse of an unpaid order for the same bag.
   idempotencyKey   String?       @unique
   cartFingerprint  String? // hash of the lines, prices, contact and address the order was built from
@@ -433,6 +443,8 @@ model Order {
   paymentIssues    PaymentIssue[]
   refundRequests   RefundRequest[]
   internalNotes    OrderNote[]
+  returns          ReturnRequest[]      @relation("OrderReturns")
+  exchangeFor      ReturnRequest?       @relation("ExchangeFor", fields: [returnRequestId], references: [id], onDelete: Restrict)
 
   @@index([userId])
   @@index([email])
@@ -469,9 +481,10 @@ model OrderItem {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  order   Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
-  review  Review?
+  order       Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  variant     ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  review      Review?
+  returnItems ReturnItem[]
 
   @@index([orderId])
   @@index([variantId])
@@ -636,6 +649,115 @@ model OrderNote {
   @@index([orderId, createdAt])
 }
 
+// ───────────────────────── Returns and exchanges ─────────────────────────
+
+enum ReturnType {
+  REFUND
+  EXCHANGE
+}
+
+enum ReturnStatus {
+  REQUESTED // the customer asked
+  APPROVED // accepted; waiting for the item to come back (an exchange size is reserved)
+  REJECTED // refused, with a reason
+  RECEIVED // the item is back and inspected (restock or write-off recorded per item)
+  REFUNDED // money returned (Razorpay confirmed)
+  EXCHANGED // the replacement order was created
+  CLOSED // finished (e.g. the replacement was delivered)
+}
+
+enum ReturnMethod {
+  PICKUP // our courier collects it
+  CUSTOMER_SHIPS // the customer sends it to us
+}
+
+enum ReturnOutcome {
+  RESTOCK // back into website stock
+  WRITE_OFF // damaged or unsellable
+}
+
+enum OrderKind {
+  ORDER
+  EXCHANGE // zero-value replacement for an exchange
+}
+
+// A customer's return or size-exchange request for some items of one order.
+model ReturnRequest {
+  id             String        @id @default(cuid())
+  number         String        @unique // RET-2026-000001
+  orderId        String
+  userId         String?
+  type           ReturnType
+  status         ReturnStatus  @default(REQUESTED)
+  reason         String // a code from the returns.reasons setting
+  customerNote   String?
+  method         ReturnMethod?
+  courierName    String?
+  trackingNumber String?
+  rejectReason   String?
+  decidedById    String?
+  decidedAt      DateTime?
+  receivedAt     DateTime?
+  // Refund path: the money (one Refund row, linked here) and whether shipping was included.
+  refundId       String?       @unique
+  refundAmount   Int? // paise, worked out on the server at refund time
+  refundShipping Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  order         Order         @relation("OrderReturns", fields: [orderId], references: [id], onDelete: Restrict)
+  user          User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  decidedBy     User?         @relation("ReturnDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  refund        Refund?       @relation(fields: [refundId], references: [id], onDelete: Restrict)
+  items         ReturnItem[]
+  photos        ReturnPhoto[]
+  exchangeOrder Order?        @relation("ExchangeFor")
+
+  @@index([orderId])
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
+model ReturnItem {
+  id                String         @id @default(cuid())
+  returnRequestId   String
+  orderItemId       String
+  quantity          Int
+  // What these units were paid (after their coupon share) and their GST parts, for refunds and credit notes.
+  value             Int // paise
+  taxableValue      Int            @default(0)
+  cgstAmount        Int            @default(0)
+  sgstAmount        Int            @default(0)
+  igstAmount        Int            @default(0)
+  exchangeVariantId String? // the size it's swapped to (exchanges)
+  outcome           ReturnOutcome?
+  inspectionNote    String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  returnRequest   ReturnRequest   @relation(fields: [returnRequestId], references: [id], onDelete: Cascade)
+  orderItem       OrderItem       @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+  exchangeVariant ProductVariant? @relation("ExchangeVariant", fields: [exchangeVariantId], references: [id], onDelete: Restrict)
+
+  @@index([returnRequestId])
+  @@index([orderItemId])
+}
+
+model ReturnPhoto {
+  id              String   @id @default(cuid())
+  returnRequestId String
+  url             String
+  publicId        String
+  bytes           Int?
+  format          String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  returnRequest ReturnRequest @relation(fields: [returnRequestId], references: [id], onDelete: Cascade)
+
+  @@index([returnRequestId])
+}
+
 // ───────────────────────── Email ─────────────────────────
 
 enum EmailStatus {
@@ -700,9 +822,10 @@ model Refund {
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
 
-  payment   Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
-  order     Order   @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  createdBy User?   @relation("RefundCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  payment       Payment        @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  order         Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  returnRequest ReturnRequest?
+  createdBy     User?          @relation("RefundCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([paymentId])
   @@index([orderId])

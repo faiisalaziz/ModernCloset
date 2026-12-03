@@ -199,6 +199,8 @@ export async function getAdminOrder(orderNumber: string) {
       invoice: { select: { invoiceNumber: true, issuedAt: true } },
       user: { select: { id: true, name: true, email: true, deletedAt: true } },
       paymentIssues: { where: { resolvedAt: null }, select: { id: true, kind: true, message: true } },
+      returns: { orderBy: { createdAt: 'desc' }, select: { id: true, number: true, type: true, status: true } },
+      exchangeFor: { select: { id: true, number: true, order: { select: { orderNumber: true } } } },
     },
   });
 }

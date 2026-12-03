@@ -30,6 +30,7 @@ export type ProductFormValues = {
   defaultPrice: string;
   gstRateOverride: string;
   hsnCode: string;
+  nonReturnable: boolean;
   seoTitle: string;
   seoDescription: string;
   sizeGuideId: string;
@@ -270,6 +271,7 @@ export function ProductForm({ initial, options }: { initial: ProductFormValues; 
               error={errors.hsnCode}
               hint="4, 6 or 8 digits, printed on GST invoices. E.g. 6109 T-shirts, 6205 shirts, 6201 jackets, 6203 trousers. Ask your CA if unsure."
             />
+            <CheckboxField name="nonReturnable" label="Final sale (can’t be returned or exchanged)" defaultChecked={initial.nonReturnable} hint="Shoppers see this on the order; a whole category can also be marked final sale." />
             <TextField
               name="gstRateOverride"
               label="GST % for this product"

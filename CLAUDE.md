@@ -291,6 +291,26 @@ any transition not listed there.
 - Admin (`coupons.manage`, ADMIN): `src/server/coupons/admin.ts` (save with `updatedAt` conflict check, pause, delete if
   unused else archive), all audited. Codes are stored upper-case (CHECK), so they're unique ignoring case.
 
+## Returns and exchanges
+
+- Rules (pure, `src/lib/returns/rules.ts`): window = until the end of the Nth India day after `deliveredAt`
+  (setting `returns.windowDays`, default 7); final sale = `Product.nonReturnable` or the category or any parent
+  `nonReturnable`; `returnValue(line, already, qty)` = value(first already+qty) − value(first already), so partial
+  returns add up exactly to what was paid (after coupon, GST included) and each value = taxable + GST parts.
+- Customer (`src/server/returns/returns.ts`, page `/order/<n>/return`, owner or guest token): `createReturnRequest`
+  locks the order row; units in non-rejected requests can't be asked for again; exchange = another size, same colour,
+  with free stock. Order DELIVERED/RETURNED → RETURN_REQUESTED. Photos: signed Cloudinary upload to
+  `modern-closet/returns/<orderId>/`, re-checked (signature, folder, format, ≤5 MB), max 3.
+- Admin (`src/server/returns/admin.ts`, `returns.manage`; refunds `refunds.issue`): REQUESTED → APPROVED (exchange
+  size reserved, RESERVE) / REJECTED (reservation released) → RECEIVED (every unit RETURN into stock; write-off then
+  DAMAGED out) → REFUNDED (`issueRefund` with `returnRequestId`, amount = items' value + shipping only if
+  `returns.refundShipping` and everything came back) or EXCHANGED (zero-value `Order.kind = EXCHANGE` in PROCESSING,
+  reserved → SALE) → CLOSED. `settleOrderStatus` moves the order to RETURNED (or back to DELIVERED if all rejected).
+  Return statuses are never set on the order page by hand. Each step: AuditLog, emails via the outbox.
+- Exchange orders have no payment, no invoice and don't count as sales (`paidAt` null). CHECK keeps them zero-value
+  and linked. Credit notes are NOT generated yet: per-item taxable/GST parts are stored on `ReturnItem` for later
+  (confirm the treatment with the CA first).
+
 ## Email
 
 - **Never send email directly.** Queue it with `queueEmail(tx, { event, template, to, props })`

@@ -48,6 +48,7 @@ function productFields(formData: FormData) {
     defaultPrice: get('defaultPrice'),
     gstRateOverride: get('gstRateOverride'),
     hsnCode: get('hsnCode'),
+    nonReturnable: formData.get('nonReturnable') === 'on',
     seoTitle: get('seoTitle'),
     seoDescription: get('seoDescription'),
     sizeGuideId: get('sizeGuideId'),
