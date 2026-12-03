@@ -63,7 +63,7 @@ async function reconciliation(range: DayRange, client: Client): Promise<Reconcil
            sum(CASE WHEN o."status" IN (${reversed}) THEN o."grandTotal" ELSE 0 END) AS reversed
     FROM "Order" o WHERE ${saleInRange(range.start, range.end)}`;
   const [l] = await client.$queryRaw<{ lines: bigint | null }[]>`
-    SELECT sum(i."lineTotal") AS lines FROM "OrderItem" i JOIN "Order" o ON o."id" = i."orderId"
+    SELECT sum(i."lineTotal" - i."discountAmount") AS lines FROM "OrderItem" i JOIN "Order" o ON o."id" = i."orderId"
     WHERE ${saleInRange(range.start, range.end)} AND o."status" NOT IN (${reversed})`;
   const totals = await salesTotals(range, client);
   const lines = num(l?.lines);
@@ -73,7 +73,7 @@ async function reconciliation(range: DayRange, client: Client): Promise<Reconcil
 export async function salesByProduct(range: DayRange, client: Client = db): Promise<{ rows: LineGroup[]; recon: Reconciliation }> {
   const reversed = Prisma.join(FULLY_REVERSED_STATUSES.map((s) => Prisma.sql`${s}::"OrderStatus"`));
   const rows = await client.$queryRaw<{ key: string; name: string; units: bigint; sales: bigint; taxable: bigint; gst: bigint }[]>`
-    SELECT p."id" AS key, p."name" AS name, sum(i."quantity") AS units, sum(i."lineTotal") AS sales,
+    SELECT p."id" AS key, p."name" AS name, sum(i."quantity") AS units, sum(i."lineTotal" - i."discountAmount") AS sales,
            sum(i."taxableValue") AS taxable, sum(i."gstAmount") AS gst
     FROM "OrderItem" i
     JOIN "Order" o ON o."id" = i."orderId"
@@ -87,7 +87,7 @@ export async function salesByProduct(range: DayRange, client: Client = db): Prom
 export async function salesByCategory(range: DayRange, client: Client = db): Promise<{ rows: LineGroup[]; recon: Reconciliation }> {
   const reversed = Prisma.join(FULLY_REVERSED_STATUSES.map((s) => Prisma.sql`${s}::"OrderStatus"`));
   const rows = await client.$queryRaw<{ key: string; name: string; units: bigint; sales: bigint; taxable: bigint; gst: bigint }[]>`
-    SELECT c."id" AS key, c."name" AS name, sum(i."quantity") AS units, sum(i."lineTotal") AS sales,
+    SELECT c."id" AS key, c."name" AS name, sum(i."quantity") AS units, sum(i."lineTotal" - i."discountAmount") AS sales,
            sum(i."taxableValue") AS taxable, sum(i."gstAmount") AS gst
     FROM "OrderItem" i
     JOIN "Order" o ON o."id" = i."orderId"

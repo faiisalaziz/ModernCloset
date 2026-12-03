@@ -9,6 +9,8 @@ export type QuoteLine = {
   quantity: number;
   unitPrice: number;
   lineTotal: number;
+  /** This line's share of the coupon. */
+  discount: number;
   gstRate: number;
 };
 
@@ -28,6 +30,10 @@ export type CheckoutQuote = {
   intraState: boolean;
   placeOfSupply: string;
   delivery: { city: string; state: string; from: string; to: string };
+  /** The coupon included in these totals (checked on the server). */
+  coupon: { code: string; discount: number; note: string | null } | null;
+  /** The bag's coupon was removed because it no longer applies; says why. */
+  couponNotice: string | null;
   /** Sent back when placing the order; a mismatch means "the total changed, please confirm". */
   fingerprint: string;
 };
@@ -44,6 +50,7 @@ export type CheckoutErrorCode =
   | 'BLOCKED'
   | 'SETUP' // store tax settings incomplete
   | 'RATE_LIMITED'
+  | 'COUPON' // the coupon no longer applies (removed from the bag; the message says why)
   | 'CONFLICT';
 
 export type CheckoutError = {

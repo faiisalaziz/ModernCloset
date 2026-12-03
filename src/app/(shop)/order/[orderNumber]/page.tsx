@@ -159,7 +159,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
             </div>
             {order.discountTotal > 0 && (
               <div className={styles.row}>
-                <span>Discount</span>
+                <span>{order.couponCode ? `Coupon ${order.couponCode}` : 'Discount'}</span>
                 <span>− {formatINR(order.discountTotal)}</span>
               </div>
             )}

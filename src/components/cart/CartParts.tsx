@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- small thumbnails already resized by Cloudinary */
 import Link from 'next/link';
+import { useState } from 'react';
 import { imageUrl } from '@/lib/catalog/image-rules';
 import { isCloudinaryUrl } from '@/lib/catalog/cloudinary-loader';
 import { cartStore } from '@/lib/cart/store';
@@ -116,26 +117,57 @@ export function CartBanner({ cart, busy }: { cart: CartView; busy: ReadonlySet<s
   );
 }
 
-/** Coupons arrive in a later step; the box is here so the layout doesn't change then. */
-export function CouponBox() {
+/** Apply or remove a coupon. Every rule is checked on the server; this only shows its answer. */
+export function CouponBox({ cart, busy }: { cart: CartView; busy: boolean }) {
+  const [code, setCode] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  if (cart.coupon) {
+    return (
+      <div className={styles.coupon}>
+        <div className={styles.couponApplied}>
+          <span>
+            <b>{cart.coupon.code}</b> applied · you save {formatINR(cart.coupon.discount)}
+          </span>
+          <button type="button" className={styles.linkButton} disabled={busy} onClick={() => void cartStore.removeCoupon()}>
+            Remove
+          </button>
+        </div>
+        {cart.coupon.note && <p className={styles.note}>{cart.coupon.note}</p>}
+      </div>
+    );
+  }
   return (
-    <div className={styles.coupon}>
+    <form
+      className={styles.coupon}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!code.trim()) return;
+        setError(null);
+        const r = await cartStore.applyCoupon(code.trim());
+        if (r.ok) setCode('');
+        else setError(r.error);
+      }}
+    >
       <label htmlFor="coupon">Coupon code</label>
       <div className={styles.couponRow}>
-        <input id="coupon" className={styles.input} placeholder="Coming soon" disabled aria-describedby="coupon-note" />
-        <button type="button" className={`btn ${styles.small}`} disabled>
-          Apply
+        <input id="coupon" className={styles.input} value={code} onChange={(e) => setCode(e.target.value)} maxLength={20} autoComplete="off" aria-invalid={!!error} aria-describedby={error ? 'coupon-error' : undefined} />
+        <button type="submit" className={`btn ${styles.small}`} disabled={busy || !code.trim()}>
+          {busy ? 'Checking…' : 'Apply'}
         </button>
       </div>
-      <p id="coupon-note" className={styles.note}>
-        Coupons are coming soon.
-      </p>
-    </div>
+      {(error ?? cart.couponNotice) && (
+        <p id="coupon-error" className={styles.couponError} role="alert">
+          {error ?? cart.couponNotice}
+        </p>
+      )}
+    </form>
   );
 }
 
 /** Subtotal, shipping, free-shipping progress, GST note and estimated total. All from the server. */
-export function CartSummary({ cart, coupon = false }: { cart: CartView; coupon?: boolean }) {
+const NOTHING_BUSY: ReadonlySet<string> = new Set();
+
+export function CartSummary({ cart, coupon = false, busy = NOTHING_BUSY }: { cart: CartView; coupon?: boolean; busy?: ReadonlySet<string> }) {
   const pct = cart.freeShippingFrom ? Math.min(100, Math.round((cart.subtotal / cart.freeShippingFrom) * 100)) : 0;
   return (
     <div className={styles.summary}>
@@ -150,11 +182,17 @@ export function CartSummary({ cart, coupon = false }: { cart: CartView; coupon?:
         </div>
       )}
       {cart.subtotal > 0 && cart.shipping === 0 && cart.freeShippingFrom !== null && <span className={styles.freeTag}>You’ve unlocked free shipping.</span>}
-      {coupon && <CouponBox />}
+      {coupon && cart.lines.length > 0 && <CouponBox cart={cart} busy={busy.has('coupon')} />}
       <div className={styles.row}>
         <span>Subtotal</span>
         <span>{formatINR(cart.subtotal)}</span>
       </div>
+      {cart.discount > 0 && (
+        <div className={`${styles.row} ${styles.discountRow}`}>
+          <span>Coupon {cart.coupon?.code}</span>
+          <span>− {formatINR(cart.discount)}</span>
+        </div>
+      )}
       <div className={styles.row}>
         <span>Estimated shipping</span>
         <span className={cart.shipping === 0 && cart.subtotal > 0 ? styles.freeTag : undefined}>{cart.subtotal === 0 ? '—' : cart.shipping === 0 ? 'Free' : formatINR(cart.shipping)}</span>

@@ -381,6 +381,34 @@
 .input:disabled {
   background: var(--sand);
 }
+.couponApplied {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 14px;
+  border: 1.5px dashed var(--ink);
+  border-radius: 12px;
+  font-size: 14px;
+}
+.couponError {
+  margin: 0;
+  color: #a3261a;
+  font-size: 13px;
+}
+.discountRow span:last-child {
+  color: #1d5c32;
+  font-weight: 600;
+}
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
 
 /* ---------- Empty ---------- */
 .empty {

@@ -8,7 +8,8 @@
 //   Net sales   = sales − refunds.
 //   AOV         = net sales ÷ number of sale orders.
 //
-// Product/category reports use the lines of sale orders that were NOT cancelled or refunded in full;
+// Product/category reports use the lines (after their coupon share: lineTotal − discountAmount) of sale
+// orders that were NOT cancelled or refunded in full;
 // the remaining money is shown in reconciliation rows so the report still adds up to net sales.
 //
 // Times: paidAt / processedAt are written by the app (UTC). Ranges are compared as UTC timestamps and

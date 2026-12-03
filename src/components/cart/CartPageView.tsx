@@ -54,7 +54,7 @@ export function CartPageView() {
             </div>
           </div>
           <aside className={styles.aside} aria-label="Order summary">
-            <CartSummary cart={cart} coupon />
+            <CartSummary cart={cart} coupon busy={busy} />
           </aside>
         </div>
       )}

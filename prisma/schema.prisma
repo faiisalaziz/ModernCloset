@@ -207,10 +207,11 @@ model Category {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  parent     Category?   @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
-  children   Category[]  @relation("CategoryTree")
-  products   Product[]
-  sizeGuides SizeGuide[]
+  parent       Category?        @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children     Category[]       @relation("CategoryTree")
+  products     Product[]
+  couponScopes CouponCategory[]
+  sizeGuides   SizeGuide[]
 
   @@index([parentId])
   @@index([isActive, sortOrder])
@@ -244,12 +245,13 @@ model Product {
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
-  category  Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  sizeGuide SizeGuide?       @relation(fields: [sizeGuideId], references: [id], onDelete: SetNull)
-  variants  ProductVariant[]
-  images    ProductImage[]
-  reviews   Review[]
-  wishlist  WishlistItem[]
+  category     Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  sizeGuide    SizeGuide?       @relation(fields: [sizeGuideId], references: [id], onDelete: SetNull)
+  variants     ProductVariant[]
+  couponScopes CouponProduct[]
+  images       ProductImage[]
+  reviews      Review[]
+  wishlist     WishlistItem[]
 
   @@index([categoryId])
   @@index([status, launchAt])
@@ -341,11 +343,14 @@ model Cart {
   id        String   @id @default(cuid())
   userId    String?  @unique
   sessionId String?  @unique // guest carts
+  // The coupon the shopper applied (checked again on every view, quote and order).
+  couponId  String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user  User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  items CartItem[]
+  user   User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  coupon Coupon?    @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  items  CartItem[]
 
   @@index([updatedAt])
 }
@@ -385,7 +390,9 @@ model Order {
   shippingTotal    Int           @default(0)
   taxTotal         Int           @default(0)
   grandTotal       Int
-  couponCode       String?
+  couponCode       String? // snapshot of the code at checkout
+  // The coupon used. While the order is PENDING this reserves one use; paid → CouponRedemption.
+  couponId         String?
   shippingAddress  Json // snapshot of the address at checkout
   billingAddress   Json // snapshot
   courierName      String?
@@ -422,6 +429,7 @@ model Order {
   refunds          Refund[]
   invoice          Invoice?
   couponRedemption CouponRedemption?
+  coupon           Coupon?              @relation(fields: [couponId], references: [id], onDelete: Restrict)
   paymentIssues    PaymentIssue[]
   refundRequests   RefundRequest[]
   internalNotes    OrderNote[]
@@ -433,31 +441,33 @@ model Order {
   @@index([paidAt])
   @@index([status, expiresAt])
   @@index([sourceCartId, status])
+  @@index([couponId, status])
 }
 
 model OrderItem {
-  id           String   @id @default(cuid())
-  orderId      String
-  variantId    String
+  id             String   @id @default(cuid())
+  orderId        String
+  variantId      String
   // Snapshots, so the order never changes when the catalogue does.
-  productName  String
-  sku          String
-  size         String
-  colorName    String
-  imageUrl     String?
-  hsnCode      String? // snapshot from the product at checkout
-  mrp          Int      @default(0) // paise, at checkout
-  unitPrice    Int // paise
-  quantity     Int
-  lineTotal    Int // paise
-  gstRate      Int // basis points
-  gstAmount    Int // paise; CHECK = cgstAmount + sgstAmount + igstAmount
-  taxableValue Int      @default(0) // paise, line value before GST
-  cgstAmount   Int      @default(0)
-  sgstAmount   Int      @default(0)
-  igstAmount   Int      @default(0)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  productName    String
+  sku            String
+  size           String
+  colorName      String
+  imageUrl       String?
+  hsnCode        String? // snapshot from the product at checkout
+  mrp            Int      @default(0) // paise, at checkout
+  unitPrice      Int // paise
+  quantity       Int
+  lineTotal      Int // paise, unitPrice × quantity (before the coupon)
+  discountAmount Int      @default(0) // this line's share of the coupon; GST is on lineTotal − discountAmount
+  gstRate        Int // basis points
+  gstAmount      Int // paise; CHECK = cgstAmount + sgstAmount + igstAmount
+  taxableValue   Int      @default(0) // paise, line value before GST
+  cgstAmount     Int      @default(0)
+  sgstAmount     Int      @default(0)
+  igstAmount     Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   order   Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
   variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
@@ -702,24 +712,58 @@ model Refund {
 // ───────────────────────── Coupons ─────────────────────────
 
 model Coupon {
-  id            String     @id @default(cuid())
-  code          String     @unique // stored upper-case
-  description   String?
-  type          CouponType
-  value         Int // PERCENT: basis points (1000 = 10%); FLAT: paise
-  minOrderTotal Int        @default(0) // paise
-  maxDiscount   Int? // paise cap for PERCENT coupons
-  startsAt      DateTime?
-  endsAt        DateTime?
-  usageLimit    Int? // total uses across all customers
-  perUserLimit  Int? // uses per customer (matched by user or email)
-  isActive      Boolean    @default(true)
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
+  id                String     @id @default(cuid())
+  code              String     @unique // stored upper-case
+  description       String?
+  type              CouponType
+  value             Int // PERCENT: basis points (1000 = 10%); FLAT: paise
+  minOrderTotal     Int        @default(0) // paise
+  maxDiscount       Int? // paise cap for PERCENT coupons
+  startsAt          DateTime?
+  endsAt            DateTime?
+  usageLimit        Int? // total uses across all customers
+  perUserLimit      Int? // uses per customer (matched by user or email)
+  isActive          Boolean    @default(true) // false = paused
+  // Only for a customer's first paid order (matched by account or email).
+  firstOrderOnly    Boolean    @default(false)
+  // Leave out lines already selling below MRP.
+  excludeDiscounted Boolean    @default(false)
+  // Used coupons are archived instead of deleted (redemptions keep pointing at them).
+  archivedAt        DateTime?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
 
   redemptions CouponRedemption[]
+  categories  CouponCategory[]
+  products    CouponProduct[]
+  orders      Order[]
+  carts       Cart[]
 
   @@index([isActive, endsAt])
+}
+
+// Where a coupon applies: these categories (and their subcategories) and/or these products.
+// No rows at all = the whole catalogue.
+model CouponCategory {
+  couponId   String
+  categoryId String
+
+  coupon   Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([couponId, categoryId])
+  @@index([categoryId])
+}
+
+model CouponProduct {
+  couponId  String
+  productId String
+
+  coupon  Coupon  @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([couponId, productId])
+  @@index([productId])
 }
 
 model CouponRedemption {

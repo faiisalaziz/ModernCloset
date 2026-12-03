@@ -161,6 +161,11 @@ export function CheckoutForm({ user, savedAddresses, states }: Props) {
         setError(data);
         if (data.fields) setFields(data.fields);
         if (data.code === 'CART_PROBLEM' || data.code === 'OUT_OF_STOCK') void cartStore.refresh();
+        // The coupon came off the bag: show the new totals (the message above says why).
+        if (data.code === 'COUPON') {
+          void cartStore.refresh();
+          if (/^[1-9]\d{5}$/.test(pincode)) void fetchQuote(pincode, state, true);
+        }
       }
     } catch {
       setError({ ok: false, code: 'CONFLICT', error: 'Couldn’t reach the server. Your order was not placed; please try again.' });
@@ -349,10 +354,22 @@ export function CheckoutForm({ user, savedAddresses, states }: Props) {
               <span>Subtotal</span>
               <span>{formatINR(quote.subtotal)}</span>
             </div>
-            <div className={styles.row}>
-              <span>Discount</span>
-              <span>{quote.discount ? `− ${formatINR(quote.discount)}` : '—'}</span>
-            </div>
+            {quote.coupon ? (
+              <div className={styles.row}>
+                <span>Coupon {quote.coupon.code}</span>
+                <span>− {formatINR(quote.discount)}</span>
+              </div>
+            ) : (
+              <p className={styles.sub} style={{ margin: 0, fontSize: 13 }}>
+                Have a coupon? <a href="/cart" style={{ textDecoration: 'underline' }}>Add it in your bag</a>.
+              </p>
+            )}
+            {quote.couponNotice && (
+              <p className={styles.err} role="status" style={{ margin: 0 }}>
+                {quote.couponNotice}
+              </p>
+            )}
+            {quote.coupon?.note && <p className={styles.sub} style={{ margin: 0, fontSize: 13 }}>{quote.coupon.note}</p>}
             <div className={styles.row}>
               <span>Shipping</span>
               <span>{quote.shipping === 0 ? 'Free' : formatINR(quote.shipping)}</span>

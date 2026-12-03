@@ -138,6 +138,7 @@ export async function renderInvoicePdf(inv: InvoiceDoc): Promise<Uint8Array> {
     { label: 'HSN', w: 44, align: 'left' as const },
     { label: 'Qty', w: 26, align: 'right' as const },
     { label: inv.pricesIncludeGst ? 'Price (incl.)' : 'Price', w: 58, align: 'right' as const },
+    ...(inv.coupon ? [{ label: 'Discount', w: 50, align: 'right' as const }] : []),
     { label: 'Taxable', w: 58, align: 'right' as const },
     { label: 'GST', w: 32, align: 'right' as const },
     ...taxCols.map((t) => ({ label: t.label, w: 50, align: 'right' as const })),
@@ -174,7 +175,7 @@ export async function renderInvoicePdf(inv: InvoiceDoc): Promise<Uint8Array> {
     const desc = wrap(l.description, regular, 8.5, fixed[1]!.w);
     const h = desc.length * 11 + 8;
     ensure(h);
-    const cells = [String(idx + 1), '', l.hsn || '-', String(l.quantity), money(l.unitPrice), money(l.taxableValue), pct(l.rate), ...taxCols.map((t) => money(l[t.key])), money(l.total)];
+    const cells = [String(idx + 1), '', l.hsn || '-', String(l.quantity), money(l.unitPrice), ...(inv.coupon ? [l.discount ? `-${money(l.discount)}` : '-'] : []), money(l.taxableValue), pct(l.rate), ...taxCols.map((t) => money(l[t.key])), money(l.total)];
     cells.forEach((v, i) => {
       if (i === 1) desc.forEach((d, j) => text(c, d, xs[1]!, c.y - j * 11, { size: 8.5 }));
       else text(c, v, xs[i]!, c.y, { size: 8.5, align: fixed[i]!.align, width: fixed[i]!.w });
@@ -201,6 +202,10 @@ export async function renderInvoicePdf(inv: InvoiceDoc): Promise<Uint8Array> {
     text(c, k, tx, c.y, { size: strong ? 10.5 : 9, bold: !!strong, color: strong ? INK : MUTED });
     text(c, money(v), tx, c.y, { size: strong ? 10.5 : 9, bold: !!strong, align: 'right', width: 220 });
     c.y -= strong ? 16 : 13;
+  }
+  if (inv.coupon) {
+    text(c, `Includes coupon ${inv.coupon.code}: Rs. ${money(inv.coupon.discount)} off, shown per line above. GST is on the discounted value.`, M, c.y, { size: 8.5, color: MUTED });
+    c.y -= 14;
   }
   for (const l of wrap(`Amount in words: ${inv.amountInWords}`, bold, 9, W)) {
     text(c, l, M, c.y, { size: 9, bold: true });

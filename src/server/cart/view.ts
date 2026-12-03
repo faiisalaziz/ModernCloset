@@ -75,6 +75,17 @@ export function shippingFor(subtotal: number, flatFee: number, freeFrom: number 
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+/**
+ * Adds a checked coupon to a cart view: discount, and shipping/total on the discounted goods value
+ * (free shipping is judged after the coupon; shipping itself is never discounted).
+ */
+export function withCoupon(view: CartView, coupon: { code: string; discount: number; note: string | null }, rules: Pick<CartRules, 'flatShippingFee' | 'freeShippingFrom'>): CartView {
+  const goods = view.subtotal - coupon.discount;
+  const shipping = view.subtotal <= 0 ? 0 : shippingFor(Math.max(goods, 1), rules.flatShippingFee, rules.freeShippingFrom);
+  const amountToFreeShipping = rules.freeShippingFrom !== null && view.subtotal > 0 && goods < rules.freeShippingFrom ? rules.freeShippingFrom - goods : 0;
+  return { ...view, coupon, discount: coupon.discount, shipping, amountToFreeShipping, total: goods + shipping };
+}
+
 export function buildCartView(rows: CartRow[], rules: CartRules): CartView {
   const lines: CartLine[] = rows.map((r) => {
     const v = r.variant;
@@ -133,6 +144,9 @@ export function buildCartView(rows: CartRow[], rules: CartRules): CartView {
     lines,
     itemCount: lines.reduce((n, l) => n + l.quantity, 0),
     subtotal,
+    discount: 0,
+    coupon: null,
+    couponNotice: null,
     shipping,
     flatShippingFee: rules.flatShippingFee,
     freeShippingFrom: rules.freeShippingFrom,

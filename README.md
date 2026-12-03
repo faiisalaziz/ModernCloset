@@ -183,6 +183,25 @@ on shipping** (off by default; ask your CA).
 - **What counts as a sale:** paid orders (on the day they were paid, India time) minus refunds that Razorpay
   processed (on the day they were processed). Unpaid orders and pending refunds never count.
 
+## Coupons
+
+**Admin › Coupons** (admins): create codes with a percentage (optionally capped) or a flat amount off, a minimum
+order, start and end dates (India time), a total limit and a per-customer limit, "first order only", the categories
+(including their subcategories) or products they apply to, and "exclude items already on sale". Pause, resume,
+delete (or archive, once used). Shoppers apply a code in the bag; every rule is checked on the server in the bag,
+on the checkout page and again when the order is placed, with a clear message (expired, minimum not met, fully
+used, already used, doesn't apply to these items…).
+
+How the numbers work:
+- The minimum order is checked on the bag subtotal before the discount. Free shipping uses the amount after the
+  discount. Shipping is never discounted.
+- The discount is split across the eligible lines in proportion to their amounts; leftover paise go to the lines
+  with the largest remainders, so the line discounts always add up exactly. GST is worked out on each line after
+  its discount (and the GST slab uses the price per piece after the discount).
+- An unpaid order holds one use of its coupon until it is paid (then it counts as redeemed) or it expires or is
+  cancelled (then the use is free again). Two shoppers going for the last use at the same moment can't both get it.
+- The discount shows in the bag, at checkout, on order pages, on the GST invoice (a Discount column) and in emails.
+
 ## Email (Resend)
 
 Every email (sign-up, password reset, order confirmation, payment failed, shipped, delivered, cancelled, refund,

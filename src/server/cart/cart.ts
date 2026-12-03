@@ -9,7 +9,8 @@ import { freeUnits } from '@/lib/catalog/availability';
 import { EMPTY_CART, type CartView } from '@/lib/cart/types';
 import { getSettings } from '@/server/settings';
 import { loadShopCategories } from '@/server/shop/visibility';
-import { buildCartView, isPurchasable, maxAllowed, plannedAdjustments, type CartRow, type CartRules } from './view';
+import { checkCoupon, normalizeCode } from '@/server/coupons/coupons';
+import { buildCartView, isPurchasable, maxAllowed, plannedAdjustments, withCoupon, type CartRow, type CartRules } from './view';
 import { hashCartToken, newCartToken } from './cookie';
 
 // ───────── Input (strict: unknown keys such as "price" or "total" are rejected) ─────────
@@ -113,9 +114,9 @@ async function ensureCart(tx: Tx, owner: CartOwner, cookie: CookieChange): Promi
 export async function mergeGuestCart(userId: string, token: string): Promise<void> {
   const rules = await loadRules();
   await db.$transaction(async (tx) => {
-    const guest = await tx.cart.findUnique({ where: { sessionId: hashCartToken(token) }, select: { id: true, userId: true, items: { select: rowSelect } } });
+    const guest = await tx.cart.findUnique({ where: { sessionId: hashCartToken(token) }, select: { id: true, userId: true, couponId: true, items: { select: rowSelect } } });
     if (!guest || guest.userId) return;
-    const mine = await tx.cart.findUnique({ where: { userId }, select: { id: true, items: { select: { id: true, variantId: true, quantity: true } } } });
+    const mine = await tx.cart.findUnique({ where: { userId }, select: { id: true, couponId: true, items: { select: { id: true, variantId: true, quantity: true } } } });
 
     if (!mine) {
       // No cart yet: the guest cart simply becomes the user's.
@@ -137,7 +138,8 @@ export async function mergeGuestCart(userId: string, token: string): Promise<voi
       }
     }
     await tx.cart.delete({ where: { id: guest.id } });
-    await tx.cart.update({ where: { id: mine.id }, data: { updatedAt: new Date() } });
+    // A coupon applied as a guest carries over (checked again for this account on the next view).
+    await tx.cart.update({ where: { id: mine.id }, data: { updatedAt: new Date(), ...(guest.couponId && !mine.couponId ? { couponId: guest.couponId } : {}) } });
   });
 }
 
@@ -180,7 +182,24 @@ async function viewOf(cartId: string | null, rules: CartRules): Promise<CartView
     );
     rows = await loadRows(cartId, rules);
   }
-  return buildCartView(rows, rules);
+  return couponView(cartId, buildCartView(rows, rules), rules);
+}
+
+/**
+ * The bag's coupon, checked again against the current bag (prices, limits, dates). A coupon that no
+ * longer applies is taken off the bag, with a one-time notice saying why.
+ */
+async function couponView(cartId: string, view: CartView, rules: CartRules): Promise<CartView> {
+  const cart = await db.cart.findUnique({ where: { id: cartId }, select: { couponId: true, user: { select: { id: true, email: true } } } });
+  if (!cart?.couponId) return view;
+  const items = view.lines.filter((l) => l.status === 'ok').map((l) => ({ variantId: l.variantId, quantity: l.quantity }));
+  const check = items.length
+    ? await checkCoupon(db, { id: cart.couponId }, { items, identity: { userId: cart.user?.id ?? null, email: cart.user?.email ?? null }, now: rules.now, stage: 'bag', cartId })
+    : null;
+  if (check?.ok) return withCoupon(view, { code: check.code, discount: check.result.discount, note: check.note }, rules);
+  if (!check) return view; // nothing buyable right now: keep the coupon for when there is
+  await db.cart.updateMany({ where: { id: cartId, couponId: cart.couponId }, data: { couponId: null } });
+  return { ...view, couponNotice: `We removed your coupon: ${check.message}` };
 }
 
 function rulesSummary(rules: CartRules): Partial<CartView> {
@@ -329,6 +348,38 @@ export async function acknowledgeChanges(owner: CartOwner): Promise<CartResult> 
     async (tx, cartId) => {
       await tx.$executeRaw`UPDATE "CartItem" ci SET "priceSeen" = v."price", "adjustedFrom" = NULL, "updatedAt" = now()
                            FROM "ProductVariant" v WHERE v."id" = ci."variantId" AND ci."cartId" = ${cartId}`;
+    },
+    { create: false, missingOk: true },
+  );
+}
+
+const couponSchema = z.strictObject({ code: z.string().trim().min(1, { error: 'Enter a coupon code.' }).max(40) });
+
+/** Applies a coupon to the bag after checking every rule. The bag is unchanged when it doesn't apply. */
+export async function applyCouponCode(owner: CartOwner, raw: unknown): Promise<CartResult> {
+  const input = couponSchema.safeParse(raw);
+  if (!input.success) return { ok: false, status: 400, error: input.error.issues[0]!.message, cookie: {} };
+  const code = normalizeCode(input.data.code);
+  return run(
+    owner,
+    async (tx, cartId, rules) => {
+      if (!code) throw new CartError('We don’t recognise that coupon code.', 422);
+      const items = await tx.cartItem.findMany({ where: { cartId }, select: { variantId: true, quantity: true } });
+      if (!items.length) throw new CartError('Add something to your bag first.', 422);
+      const user = owner.userId ? await tx.user.findUnique({ where: { id: owner.userId }, select: { id: true, email: true } }) : null;
+      const check = await checkCoupon(tx, { code }, { items, identity: { userId: user?.id ?? null, email: user?.email ?? null }, now: rules.now, stage: 'bag', cartId });
+      if (!check.ok) throw new CartError(check.message, 422);
+      await tx.cart.update({ where: { id: cartId }, data: { couponId: check.couponId } });
+    },
+    { create: false },
+  );
+}
+
+export async function removeCoupon(owner: CartOwner): Promise<CartResult> {
+  return run(
+    owner,
+    async (tx, cartId) => {
+      await tx.cart.update({ where: { id: cartId }, data: { couponId: null } });
     },
     { create: false, missingOk: true },
   );

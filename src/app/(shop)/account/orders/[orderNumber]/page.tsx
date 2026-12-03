@@ -137,7 +137,7 @@ export default async function MyOrderPage({ params }: { params: Promise<{ orderN
             </div>
             {order.discountTotal > 0 && (
               <div className={co.row}>
-                <span>Discount</span>
+                <span>{order.couponCode ? `Coupon ${order.couponCode}` : 'Discount'}</span>
                 <span>− {formatINR(order.discountTotal)}</span>
               </div>
             )}

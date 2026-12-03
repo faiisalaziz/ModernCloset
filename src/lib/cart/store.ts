@@ -85,12 +85,14 @@ function withQuantity(cart: CartView, lineId: string, quantity: number | null): 
   const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);
   const free = cart.freeShippingFrom !== null && subtotal >= cart.freeShippingFrom;
   const shipping = subtotal === 0 || free ? 0 : cart.flatShippingFee;
+  const discount = Math.min(cart.discount, subtotal); // preview only; the server re-checks the coupon
   return {
     ...cart,
     lines,
     subtotal,
+    discount,
     shipping,
-    total: subtotal + shipping,
+    total: subtotal - discount + shipping,
     itemCount: lines.reduce((n, l) => n + l.quantity, 0),
     amountToFreeShipping: cart.freeShippingFrom !== null && subtotal > 0 && !free ? cart.freeShippingFrom - subtotal : 0,
   };
@@ -132,6 +134,25 @@ export const cartStore = {
 
   acknowledge() {
     return change('ack', () => call('POST', '/api/cart/acknowledge'));
+  },
+
+  /** Applies a coupon. The coupon box shows the server's message itself, so no banner here. */
+  async applyCoupon(code: string): Promise<CartResponse> {
+    const busy = new Set(state.busy);
+    busy.add('coupon');
+    set({ busy });
+    const r = await call('POST', '/api/cart/coupon', { code });
+    if (r.ok) accept(r.cart);
+    else if (r.cart) accept(r.cart);
+    const done = new Set(state.busy);
+    done.delete('coupon');
+    set({ busy: done });
+    if (r.ok) channel?.postMessage('changed');
+    return r;
+  },
+
+  removeCoupon() {
+    return change('coupon', () => call('DELETE', '/api/cart/coupon'));
   },
 
   open: () => set({ drawerOpen: true }),

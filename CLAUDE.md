@@ -167,7 +167,7 @@ any transition not listed there.
 - Logic: `src/server/cart/cart.ts` (add, set quantity, remove, clear, acknowledge, merge); the cart the shopper
   sees is built by the pure `buildCartView` in `src/server/cart/view.ts`. Totals always use live
   `ProductVariant.price`; `CartItem.priceSeen` only detects "price changed", `adjustedFrom` explains lowered quantities.
-- APIs `/api/cart`, `/api/cart/items`, `/api/cart/items/[id]`, `/api/cart/acknowledge` go through `cartRoute`
+- APIs `/api/cart`, `/api/cart/items`, `/api/cart/items/[id]`, `/api/cart/acknowledge`, `/api/cart/coupon` go through `cartRoute`
   (`src/server/cart/http.ts`): rate limits, same-origin check for changes, JSON only, strict Zod bodies (any
   extra field such as `price` → 400).
 - Guests: random `mc_cart` httpOnly cookie; only its SHA-256 hash is stored (`Cart.sessionId`). After login the
@@ -271,6 +271,25 @@ any transition not listed there.
   Every change: increment + `StockMovement` (with `note`) + `logAudit` in one transaction, then `revalidateCatalog()`.
 - `ProductVariant.costPrice` (optional, paise) is for stock valuation only; never show it on the storefront.
 - Setting `inventory.lowStockThreshold` (Settings page, default 5): low = 1..threshold available, out = 0.
+
+## Coupons
+
+- Maths (pure, `src/lib/coupons/math.ts`): eligible lines = coupon categories (+ subcategories via `withSubcategories`) or
+  products, all lines if none; `excludeDiscounted` drops lines below MRP. PERCENT = floor(eligible × bps / 10000), capped at
+  `maxDiscount`; FLAT = min(value, eligible). **Allocation: largest remainder** (`allocate`): floor shares, leftover paise
+  one each to the largest remainders (ties: bigger line, then variant id), so line discounts sum exactly to the discount.
+- Pricing: `priceOrder` lines take `discount`; GST is on `lineTotal − discount`, slab chosen with `netUnitPrice` (per piece
+  after discount, rounded UP). Minimum order = bag subtotal BEFORE discount; free shipping uses the amount AFTER discount;
+  shipping is never discounted. The fingerprint includes the discount.
+- Rules and messages: `checkCoupon` (`src/server/coupons/coupons.ts`), used by the bag (`Cart.couponId`, checked on every
+  view, removed with `couponNotice` when it stops applying), the quote and create-order (stage `checkout`).
+- Reservation = a PENDING, unexpired order with `Order.couponId`; used = redemptions + reservations (`usesSoFar`,
+  `usesByCustomer` by account or email). create-order locks the coupon row (`lockCoupon`) last, after cart and variants.
+  `CouponRedemption` is created only in `markOrderPaid` (`recordRedemption`); expired/cancelled orders free their use.
+- `OrderItem.discountAmount` per line; a deferred DB trigger checks they sum to `Order.discountTotal`. Reports use
+  `lineTotal − discountAmount`.
+- Admin (`coupons.manage`, ADMIN): `src/server/coupons/admin.ts` (save with `updatedAt` conflict check, pause, delete if
+  unused else archive), all audited. Codes are stored upper-case (CHECK), so they're unique ignoring case.
 
 ## Email
 

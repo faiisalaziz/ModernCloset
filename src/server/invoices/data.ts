@@ -13,7 +13,9 @@ export type InvoiceLine = {
   description: string;
   hsn: string;
   quantity: number;
-  unitPrice: number; // paise, as charged per piece
+  unitPrice: number; // paise, list price per piece
+  /** Coupon discount on this line (paise); taxable value and GST are on the discounted amount. */
+  discount: number;
   taxableValue: number;
   rate: number; // basis points
   cgst: number;
@@ -24,6 +26,8 @@ export type InvoiceLine = {
 
 export type InvoiceDoc = {
   invoiceNumber: string;
+  /** Coupon code and total discount, when the order had one. */
+  coupon: { code: string; discount: number } | null;
   issuedAt: Date;
   orderNumber: string;
   placedAt: Date;
@@ -54,6 +58,7 @@ export type InvoiceSource = {
     pricesIncludeGst: boolean;
     shippingTotal: number;
     discountTotal: number;
+    couponCode: string | null;
     taxableTotal: number;
     cgstTotal: number;
     sgstTotal: number;
@@ -61,7 +66,7 @@ export type InvoiceSource = {
     taxTotal: number;
     grandTotal: number;
   };
-  items: { productName: string; colorName: string; size: string; sku: string; hsnCode: string | null; unitPrice: number; quantity: number; lineTotal: number; gstRate: number; gstAmount: number; taxableValue: number; cgstAmount: number; sgstAmount: number; igstAmount: number }[];
+  items: { productName: string; colorName: string; size: string; sku: string; hsnCode: string | null; unitPrice: number; quantity: number; lineTotal: number; discountAmount: number; gstRate: number; gstAmount: number; taxableValue: number; cgstAmount: number; sgstAmount: number; igstAmount: number }[];
   /** Seller details from today's settings, used only when the invoice has no snapshot. */
   fallbackSeller: { name: string; gstin: string; address: string; state: string };
 };
@@ -99,6 +104,7 @@ export function buildInvoice(src: InvoiceSource): InvoiceDoc {
     hsn: i.hsnCode ?? '',
     quantity: i.quantity,
     unitPrice: i.unitPrice,
+    discount: i.discountAmount,
     taxableValue: i.taxableValue,
     rate: i.gstRate,
     cgst: i.cgstAmount,
@@ -117,7 +123,7 @@ export function buildInvoice(src: InvoiceSource): InvoiceDoc {
     const gst = cgst + sgst + igst;
     const taxable = order.pricesIncludeGst ? order.shippingTotal - gst : order.shippingTotal;
     const rate = gst > 0 && taxable > 0 ? Math.round((gst / taxable) * 100) * 100 : 0; // whole %, in bps
-    lines.push({ description: 'Shipping and handling', hsn: '', quantity: 1, unitPrice: order.shippingTotal, taxableValue: taxable, rate, cgst, sgst, igst, total: taxable + gst });
+    lines.push({ description: 'Shipping and handling', hsn: '', quantity: 1, unitPrice: order.shippingTotal, discount: 0, taxableValue: taxable, rate, cgst, sgst, igst, total: taxable + gst });
   }
 
   const totals = {
@@ -132,6 +138,7 @@ export function buildInvoice(src: InvoiceSource): InvoiceDoc {
   const pos = findState(order.placeOfSupply ?? ship.state ?? '');
   return {
     invoiceNumber: src.invoice.invoiceNumber,
+    coupon: order.discountTotal > 0 ? { code: order.couponCode ?? 'Discount', discount: order.discountTotal } : null,
     issuedAt: src.invoice.issuedAt,
     orderNumber: order.orderNumber,
     placedAt: order.placedAt,

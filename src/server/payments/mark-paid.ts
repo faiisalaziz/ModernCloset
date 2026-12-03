@@ -10,6 +10,7 @@ import { nextInvoiceNumber } from './invoice';
 import { kickEmails } from '@/server/email/outbox';
 import { queueLowStockAlerts, queueOrderPaid } from './emails';
 import { refundPayment } from './refund';
+import { recordRedemption } from '@/server/coupons/redeem';
 import type { RzpPayment } from './razorpay';
 import { safePayment } from './razorpay';
 
@@ -110,6 +111,9 @@ export async function markOrderPaid(orderId: string, paymentRowId: string, payme
       // The bought lines leave the bag (anything added since stays).
       const src = await tx.order.findUnique({ where: { id: orderId }, select: { sourceCartId: true } });
       if (src?.sourceCartId) await tx.cartItem.deleteMany({ where: { cartId: src.sourceCartId, variantId: { in: ids } } });
+
+      // The coupon use becomes a redemption only now that the order is paid.
+      await recordRedemption(tx, orderId, !hasReservation);
 
       // Emails are queued with the payment (sent after commit; a provider outage can't undo the payment).
       await queueOrderPaid(tx, orderId);

@@ -122,7 +122,15 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
                         <br />
                         <small className={adminStyles.muted}>{formatINR(i.gstAmount)}</small>
                       </td>
-                      <td className={styles.num}>{formatINR(i.lineTotal)}</td>
+                      <td className={styles.num}>
+                        {formatINR(i.lineTotal)}
+                        {i.discountAmount > 0 && (
+                          <>
+                            <br />
+                            <small className={adminStyles.muted}>− {formatINR(i.discountAmount)} coupon</small>
+                          </>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -133,6 +141,12 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ ord
                 <span>Subtotal</span>
                 <span>{formatINR(order.subtotal)}</span>
               </div>
+              {order.discountTotal > 0 && (
+                <div>
+                  <span>Coupon {order.couponCode}</span>
+                  <span>− {formatINR(order.discountTotal)}</span>
+                </div>
+              )}
               <div>
                 <span>Shipping</span>
                 <span>{order.shippingTotal ? formatINR(order.shippingTotal) : 'Free'}</span>

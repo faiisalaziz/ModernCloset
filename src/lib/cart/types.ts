@@ -35,6 +35,12 @@ export type CartView = {
   /** Units in the cart (all lines), for the header badge. */
   itemCount: number;
   subtotal: number;
+  /** Coupon discount (paise), already checked on the server. */
+  discount: number;
+  /** The applied coupon; `note` explains anything still to be confirmed at checkout. */
+  coupon: { code: string; discount: number; note: string | null } | null;
+  /** A coupon was removed because it no longer applies (expired, minimum not met…). Shown once. */
+  couponNotice: string | null;
   shipping: number;
   flatShippingFee: number;
   /** Order value for free shipping; null when shipping is never free. */
@@ -56,6 +62,9 @@ export const EMPTY_CART: CartView = {
   lines: [],
   itemCount: 0,
   subtotal: 0,
+  discount: 0,
+  coupon: null,
+  couponNotice: null,
   shipping: 0,
   flatShippingFee: 0,
   freeShippingFrom: null,

@@ -19,6 +19,7 @@ import { releaseExpiredFor, releasePendingOrder } from '@/server/orders/release'
 import { guestOrderToken, hashToken } from '@/server/orders/access';
 import { pricingFingerprint, priceOrder, type OrderPricing, type PricingRules } from './pricing';
 import { checkDeliverable } from '@/server/shipping/deliverable';
+import { checkCoupon, lockCoupon, type CouponIdentity } from '@/server/coupons/coupons';
 
 export type CheckoutUser = { id: string; email: string; emailVerified: Date | null; phone: string | null } | null;
 
@@ -82,12 +83,47 @@ type VariantRow = Prisma.ProductVariantGetPayload<{ select: typeof variantSelect
 
 const imageOf = (v: VariantRow) => (v.product.images.find((i) => i.colorId === v.colorId) ?? v.product.images.find((i) => i.colorId === null) ?? v.product.images[0])?.url ?? null;
 
-function toQuote(pricing: OrderPricing, variants: Map<string, VariantRow>, settings: Settings, delivery: { city: string; state: string }, now: Date): CheckoutQuote {
+type AppliedCoupon = { couponId: string; code: string; discount: number; note: string | null };
+type Priced = { pricing: OrderPricing; coupon: AppliedCoupon | null; couponNotice: string | null; couponFailed: string | null };
+
+/**
+ * Prices the bag with its coupon (if any). The coupon is checked again here, every time.
+ * `stage: 'checkout'` requires every rule to pass (order creation); a quote without the shopper's
+ * email yet uses 'bag' (per-customer rules are confirmed when the order is placed).
+ */
+async function priceBag(
+  client: Prisma.TransactionClient | typeof db,
+  args: { cartId: string; items: { variantId: string; quantity: number }[]; variants: Map<string, VariantRow>; deliveryState: string; shippingCharge: number | null; settings: Settings; identity: CouponIdentity; now: Date; stage: 'bag' | 'checkout' },
+): Promise<Priced> {
+  const cart = await client.cart.findUnique({ where: { id: args.cartId }, select: { couponId: true } });
+  let coupon: AppliedCoupon | null = null;
+  let couponFailed: string | null = null;
+  let lineDiscounts = new Map<string, number>();
+  if (cart?.couponId) {
+    const check = await checkCoupon(client, { id: cart.couponId }, { items: args.items, identity: args.identity, now: args.now, stage: args.stage, cartId: args.cartId });
+    if (check.ok) {
+      coupon = { couponId: check.couponId, code: check.code, discount: check.result.discount, note: check.note };
+      lineDiscounts = check.result.lineDiscounts;
+    } else couponFailed = check.message;
+  }
+  const pricing = priceOrder(
+    args.items.map((i) => {
+      const v = args.variants.get(i.variantId)!;
+      return { variantId: v.id, quantity: i.quantity, unitPrice: v.price, gstRateOverride: v.product.gstRateOverride, discount: lineDiscounts.get(v.id) ?? 0 };
+    }),
+    args.deliveryState,
+    args.shippingCharge,
+    pricingRules(args.settings),
+  );
+  return { pricing, coupon, couponNotice: couponFailed ? `We removed your coupon: ${couponFailed}` : null, couponFailed };
+}
+
+function toQuote(pricing: OrderPricing, variants: Map<string, VariantRow>, settings: Settings, delivery: { city: string; state: string }, now: Date, coupon: Pick<Priced, 'coupon' | 'couponNotice'> = { coupon: null, couponNotice: null }): CheckoutQuote {
   const win = deliveryWindow(now, settings['shipping.deliveryDaysMin'], settings['shipping.deliveryDaysMax']);
   return {
     lines: pricing.lines.map((l) => {
       const v = variants.get(l.variantId)!;
-      return { variantId: l.variantId, productName: v.product.name, size: v.size, color: v.color.name, image: imageOf(v), quantity: l.quantity, unitPrice: l.unitPrice, lineTotal: l.lineTotal, gstRate: l.gstRate };
+      return { variantId: l.variantId, productName: v.product.name, size: v.size, color: v.color.name, image: imageOf(v), quantity: l.quantity, unitPrice: l.unitPrice, lineTotal: l.lineTotal, discount: l.discount, gstRate: l.gstRate };
     }),
     subtotal: pricing.subtotal,
     discount: pricing.discount,
@@ -102,6 +138,8 @@ function toQuote(pricing: OrderPricing, variants: Map<string, VariantRow>, setti
     intraState: pricing.intraState,
     placeOfSupply: pricing.placeOfSupply,
     delivery: { city: delivery.city, state: delivery.state, ...win },
+    coupon: coupon.coupon ? { code: coupon.coupon.code, discount: coupon.coupon.discount, note: coupon.coupon.note } : null,
+    couponNotice: coupon.couponNotice,
     fingerprint: pricingFingerprint(pricing),
   };
 }
@@ -141,13 +179,23 @@ export async function quoteCheckout(ctx: CheckoutContext, raw: unknown): Promise
 
   const items = await db.cartItem.findMany({ where: { cartId: bag.cartId }, select: { quantity: true, variant: { select: variantSelect } } });
   const variants = new Map(items.map((i) => [i.variant.id, i.variant]));
-  const pricing = priceOrder(
-    items.map((i) => ({ variantId: i.variant.id, quantity: i.quantity, unitPrice: i.variant.price, gstRateOverride: i.variant.product.gstRateOverride })),
-    delivery.state,
-    delivery.shippingCharge,
-    pricingRules(settings),
-  );
-  return { result: { ok: true, quote: toQuote(pricing, variants, settings, delivery, new Date()) }, cookie: bag.cookie };
+  const now = new Date();
+  const identity: CouponIdentity = { userId: ctx.user?.id ?? null, email: ctx.user?.email ?? null };
+  const priced = await priceBag(db, {
+    cartId: bag.cartId,
+    items: items.map((i) => ({ variantId: i.variant.id, quantity: i.quantity })),
+    variants,
+    deliveryState: delivery.state,
+    shippingCharge: delivery.shippingCharge,
+    settings,
+    identity,
+    now,
+    stage: ctx.user ? 'checkout' : 'bag',
+  });
+  // A coupon that no longer applies comes off the bag (the quote says why).
+  if (priced.couponFailed) await db.cart.update({ where: { id: bag.cartId }, data: { couponId: null } });
+  const notice = { coupon: priced.coupon, couponNotice: priced.couponNotice ?? bag.view.couponNotice };
+  return { result: { ok: true, quote: toQuote(priced.pricing, variants, settings, delivery, now, notice) }, cookie: bag.cookie };
 }
 
 // ───────── Create order ─────────
@@ -161,6 +209,9 @@ class Abort extends Error {
     super(result.error);
   }
 }
+
+/** The coupon stopped applying: the bag's coupon is removed (after the rollback) and the shopper is told why. */
+class CouponAbort extends Error {}
 
 export async function createOrder(ctx: CheckoutContext, raw: unknown, now = new Date()): Promise<CreateOrderResult> {
   // Field-by-field messages for the form (the union below only says "address is invalid").
@@ -212,6 +263,8 @@ export async function createOrder(ctx: CheckoutContext, raw: unknown, now = new 
   const bag = await checkedCart(ctx.owner);
   if ('error' in bag) return { response: bag.error!, cookie: bag.cookie };
   const cartId = bag.cartId;
+  // Loading the bag just took off a coupon that stopped applying: say so rather than "total changed".
+  if (bag.view.couponNotice) return { response: fail(409, 'COUPON', `${bag.view.couponNotice} Please check your new total.`), cookie: bag.cookie };
   const contactHash = sha256(JSON.stringify([email, body.contact.phone, address]));
   const categories = new Set((await loadShopCategories()).map((c) => c.id));
 
@@ -229,15 +282,23 @@ export async function createOrder(ctx: CheckoutContext, raw: unknown, now = new 
         await releaseExpiredFor(tx, ids, now);
         const variants = new Map((await tx.productVariant.findMany({ where: { id: { in: ids } }, select: variantSelect })).map((v) => [v.id, v]));
 
-        const pricing = priceOrder(
-          items.map((i) => {
-            const v = variants.get(i.variantId)!;
-            return { variantId: v.id, quantity: i.quantity, unitPrice: v.price, gstRateOverride: v.product.gstRateOverride };
-          }),
-          delivery.state,
-          delivery.shippingCharge,
-          pricingRules(settings),
-        );
+        // The coupon row is locked last (after the bag and the stock rows), so two shoppers racing for its
+        // last use are handled one after the other, and the lock order never creates a deadlock.
+        const bagCoupon = await tx.cart.findUnique({ where: { id: cartId }, select: { couponId: true } });
+        if (bagCoupon?.couponId) await lockCoupon(tx, bagCoupon.couponId);
+        const priced = await priceBag(tx, {
+          cartId,
+          items,
+          variants,
+          deliveryState: delivery.state,
+          shippingCharge: delivery.shippingCharge,
+          settings,
+          identity: { userId: ctx.user?.id ?? null, email },
+          now,
+          stage: 'checkout',
+        });
+        if (priced.couponFailed) throw new CouponAbort(priced.couponFailed);
+        const { pricing, coupon } = priced;
         const fingerprint = pricingFingerprint(pricing);
         const orderFingerprint = sha256(`${fingerprint}:${contactHash}`);
 
@@ -250,7 +311,7 @@ export async function createOrder(ctx: CheckoutContext, raw: unknown, now = new 
 
         // The total changed since the page showed it: ask the shopper to confirm.
         if (fingerprint !== body.quoteFingerprint) {
-          throw new Abort(fail(409, 'PRICE_CHANGED', 'Your total has changed since you opened checkout. Please check and confirm.', { quote: toQuote(pricing, variants, settings, delivery, now) }));
+          throw new Abort(fail(409, 'PRICE_CHANGED', 'Your total has changed since you opened checkout. Please check and confirm.', { quote: toQuote(pricing, variants, settings, delivery, now, priced) }));
         }
 
         // An older unpaid order from this bag (different items or address) gives its stock back first,
@@ -287,6 +348,8 @@ export async function createOrder(ctx: CheckoutContext, raw: unknown, now = new 
             placedAt: now, // app-written, so date filters compare like with like
             subtotal: pricing.subtotal,
             discountTotal: pricing.discount,
+            couponId: coupon?.couponId ?? null,
+            couponCode: coupon?.code ?? null,
             shippingTotal: pricing.shipping,
             taxTotal: pricing.taxTotal,
             grandTotal: pricing.grandTotal,
@@ -317,6 +380,7 @@ export async function createOrder(ctx: CheckoutContext, raw: unknown, now = new 
                   unitPrice: l.unitPrice,
                   quantity: l.quantity,
                   lineTotal: l.lineTotal,
+                  discountAmount: l.discount,
                   gstRate: l.gstRate,
                   gstAmount: l.gstAmount,
                   taxableValue: l.taxableValue,
@@ -352,6 +416,10 @@ export async function createOrder(ctx: CheckoutContext, raw: unknown, now = new 
     return { response: { ok: true, orderNumber: result.orderNumber, url: orderUrl(result.orderNumber, guestToken), reused: result.reused }, cookie: bag.cookie, guestToken };
   } catch (e) {
     if (e instanceof Abort) return { response: e.result, cookie: bag.cookie };
+    if (e instanceof CouponAbort) {
+      await db.cart.update({ where: { id: cartId }, data: { couponId: null } });
+      return { response: fail(409, 'COUPON', `We removed your coupon: ${e.message} Please check your new total.`), cookie: bag.cookie };
+    }
     // Two requests with the same key at the same moment: the second hits the unique key.
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
       const won = await db.order.findUnique({ where: { idempotencyKey: body.idempotencyKey }, select: { id: true, orderNumber: true, userId: true, sourceCartId: true } });
