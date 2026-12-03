@@ -200,6 +200,11 @@ ready to pack and ship as usual. The customer gets an email at each step.
 Section 34 CGST Act, own number series, reported in GSTR-1) and how same-price exchanges should be treated. The data
 needed (taxable value and GST per returned item) is already stored.
 
+## Security
+
+See [SECURITY.md](SECURITY.md): how the shop is protected, the December 2026 audit findings, and the
+**before-going-live checklist** (new production secrets, email provider, Vercel preview protection, backups).
+
 ## Content pages, contact, stores and SEO
 
 - **Pages:** About, Contact, FAQ, Find a store (`/stores`) and the policies: shipping, returns, cancellations,

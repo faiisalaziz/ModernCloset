@@ -1,6 +1,12 @@
 node_modules
 dist
 .env
+# Any env file except the example (.env.local, .env.production, ...)
+.env*
+!.env.example
+.vercel
+coverage
+*.pem
 src/generated
 .next
 next-env.d.ts

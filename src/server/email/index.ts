@@ -1,5 +1,5 @@
 import { ResendEmailService } from './resend';
-import type { EmailMessage, EmailService } from './types';
+import { EmailSendError, type EmailMessage, type EmailService } from './types';
 
 export type { EmailMessage, EmailService };
 export { EmailSendError } from './types';
@@ -20,13 +20,23 @@ export class ConsoleEmailService implements EmailService {
 export function emailServiceFromEnv(env: NodeJS.ProcessEnv = process.env): EmailService {
   if ((env.EMAIL_PROVIDER ?? 'console') === 'resend') {
     if (!env.RESEND_API_KEY || !env.EMAIL_FROM) {
-      console.error('[email] EMAIL_PROVIDER=resend but RESEND_API_KEY or EMAIL_FROM is missing; printing emails to the log instead.');
-      return new ConsoleEmailService();
+      console.error('[email] EMAIL_PROVIDER=resend but RESEND_API_KEY or EMAIL_FROM is missing.');
+      return env.NODE_ENV === 'production' ? new NoProviderEmailService() : new ConsoleEmailService();
     }
     return new ResendEmailService({ apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM, replyTo: env.EMAIL_REPLY_TO || undefined });
   }
-  if (env.NODE_ENV === 'production') console.warn('[email] EMAIL_PROVIDER is not "resend": emails are only printed to the log.');
+  // Production without a provider: never print emails (they carry password-reset and verification links,
+  // which anyone with log access could use). Fail instead, so the outbox retries and Admin › Emails shows it.
+  if (env.NODE_ENV === 'production') return new NoProviderEmailService();
   return new ConsoleEmailService();
+}
+
+/** Production with no working provider: refuses to send and logs only that it refused (no address, no body). */
+export class NoProviderEmailService implements EmailService {
+  async send(): Promise<never> {
+    console.error('[email] no email provider configured in production: set EMAIL_PROVIDER=resend, RESEND_API_KEY and EMAIL_FROM.');
+    throw new EmailSendError('No email provider configured.');
+  }
 }
 
 let current: EmailService | null = null;

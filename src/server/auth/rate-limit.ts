@@ -16,6 +16,9 @@ export const LIMITS = {
   verifyResend: (userId: string): Limit => ({ key: `verify:user:${userId}`, max: 3, windowMs: HOUR }),
   // Storefront
   pincodeIp: (ip: string): Limit => ({ key: `pincode:ip:${ip}`, max: 60, windowMs: 10 * MIN }),
+  // Search-as-you-type sends a request per pause in typing; generous, but bounded (trigram search is costly).
+  suggestIp: (ip: string): Limit => ({ key: `suggest:ip:${ip}`, max: 120, windowMs: 5 * MIN }),
+  cardsIp: (ip: string): Limit => ({ key: `cards:ip:${ip}`, max: 60, windowMs: 5 * MIN }),
   stockAlertIp: (ip: string): Limit => ({ key: `stockalert:ip:${ip}`, max: 20, windowMs: HOUR }),
   stockAlertEmail: (email: string): Limit => ({ key: `stockalert:email:${email}`, max: 10, windowMs: HOUR }),
   cartReadIp: (ip: string): Limit => ({ key: `cart:read:${ip}`, max: 300, windowMs: 5 * MIN }),
@@ -70,8 +73,25 @@ export async function resetLimit(limit: Limit) {
   await db.rateLimit.deleteMany({ where: { key: limit.key } });
 }
 
-/** Client IP. On Vercel and most hosts the platform sets x-forwarded-for; the first entry is the client. */
+// IPv4/IPv6 characters (plus "-" and "_" so tests can use readable labels); bounds the rate-limit key.
+const IP = /^[0-9A-Za-z:._-]{2,64}$/;
+const clean = (v: string | null | undefined) => {
+  const s = v?.trim();
+  return s && IP.test(s) ? s : null;
+};
+
+/**
+ * Client IP, for rate limits. Never trust what the visitor can type: the FIRST x-forwarded-for entry is
+ * whatever the client sent. In order:
+ *   1. x-vercel-forwarded-for: set by Vercel, survives a proxy in front of Vercel;
+ *   2. x-real-ip: set by Vercel and by most reverse proxies (nginx, Caddy);
+ *   3. the LAST x-forwarded-for entry: the one added by the proxy closest to us.
+ */
 export function clientIp(headers: Headers): string {
-  const forwarded = headers.get('x-forwarded-for')?.split(',')[0]?.trim();
-  return forwarded || headers.get('x-real-ip')?.trim() || 'unknown';
+  const vercel = clean(headers.get('x-vercel-forwarded-for')?.split(',')[0]);
+  if (vercel) return vercel;
+  const real = clean(headers.get('x-real-ip'));
+  if (real) return real;
+  const chain = headers.get('x-forwarded-for')?.split(',') ?? [];
+  return clean(chain[chain.length - 1]) ?? 'unknown';
 }

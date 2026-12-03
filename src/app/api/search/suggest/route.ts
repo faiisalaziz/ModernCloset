@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
+import { clientIp, enforceLimits, LIMITS, RateLimitError } from '@/server/auth/rate-limit';
 import { formatINR } from '@/lib/money';
 import { getShopCategories, getSuggestions } from '@/server/shop/catalog';
 
@@ -9,6 +10,12 @@ import { getShopCategories, getSuggestions } from '@/server/shop/catalog';
 const querySchema = z.object({ q: z.string().trim().min(2).max(80) });
 
 export async function GET(request: NextRequest) {
+  try {
+    await enforceLimits(LIMITS.suggestIp(clientIp(request.headers)));
+  } catch (e) {
+    if (e instanceof RateLimitError) return NextResponse.json({ suggestions: [] }, { status: 429, headers: { 'Retry-After': String(e.retryAfterSeconds) } });
+    throw e;
+  }
   const parsed = querySchema.safeParse({ q: request.nextUrl.searchParams.get('q') ?? '' });
   if (!parsed.success) return NextResponse.json({ suggestions: [] }, { status: 400 });
 

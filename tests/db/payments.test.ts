@@ -360,6 +360,25 @@ describe('webhooks', () => {
     expect(await db.stockMovement.count({ where: { refId: order.id, reason: 'SALE' } })).toBe(1);
   });
 
+  it('the same event delivered several times at once is processed once', async () => {
+    const { order, razorpayOrderId } = await pendingPayment();
+    const p = razorpayPays(razorpayOrderId);
+    const eventId = `evt_${tag}_par`;
+    const results = await Promise.all([1, 2, 3].map(() => webhook('payment.captured', { payment: { entity: p } }, { eventId })));
+    expect(results.every((r) => r.status === 200)).toBe(true);
+    expect((await orderNow(order.id)).status).toBe('PAID');
+    expect(await db.stockMovement.count({ where: { refId: order.id, reason: 'SALE' } })).toBe(1);
+    expect(await db.invoice.count({ where: { orderId: order.id } })).toBe(1);
+    expect(await db.orderStatusHistory.count({ where: { orderId: order.id, toStatus: 'PAID' } })).toBe(1);
+  });
+
+  it('refuses an oversized body before reading it', async () => {
+    const res = await webhookRoute.POST(
+      new NextRequest('http://localhost/api/webhooks/razorpay', { method: 'POST', headers: { 'content-type': 'application/json', 'content-length': String(10 * 1024 * 1024) }, body: '{}' }),
+    );
+    expect(res.status).toBe(413);
+  });
+
   it('out of order: webhook first, then the browser verify, then a stale "failed" event', async () => {
     const { s, order, razorpayOrderId } = await pendingPayment();
     const p = razorpayPays(razorpayOrderId);

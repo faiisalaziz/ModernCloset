@@ -403,6 +403,16 @@ any transition not listed there.
 - Never reveal whether an email has an account (signup, login and forgot-password use generic replies).
 - Auth emails (verify, reset, existing-account notice, welcome after verification) go through the email outbox (see Email).
 
+## Security (see SECURITY.md)
+
+- Headers and CSP: `src/lib/security-headers.ts` (applied in `next.config.ts`). A new outside service needs its
+  origin added there (and in the test), or the browser blocks it.
+- `tests/unit/security.test.ts` scans the code: admin pages/actions/routes must guard first, state-changing public
+  routes must check the origin, only `NEXT_PUBLIC_RAZORPAY_KEY_ID` may be public, `dangerouslySetInnerHTML` only
+  in `JsonLd`, no string-built SQL. Keep it passing; don't add exemptions without review.
+- `clientIp()` never uses the first `x-forwarded-for` entry. Production email never prints messages to the log.
+- Dependencies: `effect` is pinned via `overrides` (Prisma CLI advisory). Tell the user before major upgrades.
+
 ## How we work
 
 - **One feature at a time.** Finish, test and get approval before starting the next.
