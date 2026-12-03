@@ -9,10 +9,10 @@ import { db } from '@/lib/db';
 import { findState } from '@/lib/india';
 import { can } from '@/lib/permissions';
 import { COURIER_PATTERN, ORDER_STATUSES, TRACKING_PATTERN, staffTransition, type OrderStatus } from '@/lib/orders/status';
-import { trackingLink } from '@/lib/shipping/couriers';
 import { logAudit } from '@/server/audit';
 import type { CurrentUser } from '@/server/auth/session';
-import { sendOrderCancelledByStore, sendOrderShipped } from '@/server/payments/emails';
+import { kickEmails } from '@/server/email/outbox';
+import { queueOrderCancelled, queueOrderDelivered, queueOrderShipped } from '@/server/payments/emails';
 import { refundableFor } from '@/server/payments/admin-refund';
 import { ORDER_NUMBER_PATTERN } from './number';
 import { releasePendingOrder } from './release';
@@ -273,7 +273,7 @@ export async function adminChangeOrderStatus(
     if (!awb || !TRACKING_PATTERN.test(awb)) return { ok: false, status: 400, field: 'trackingNumber', message: 'Enter the tracking (AWB) number: 4–40 letters, digits or dashes.' };
   }
 
-  const out = await db.$transaction(async (tx): Promise<AdminResult<{ refundRequestId?: string; status: OrderStatus; order?: OrderRow; paid?: boolean }>> => {
+  const out = await db.$transaction(async (tx): Promise<AdminResult<{ refundRequestId?: string; status: OrderStatus }>> => {
     const order = await lockOrderByNumber(tx, input.orderNumber);
     if (!order) return { ok: false, status: 404, message: 'Order not found.' };
     if (order.status !== input.from) {
@@ -308,6 +308,11 @@ export async function adminChangeOrderStatus(
       if (input.to === 'RETURNED' && input.restock) audit.restockedUnits = await restockOrder(tx, order.id, actor.id);
     }
 
+    // Customer emails are queued with the change and sent after commit.
+    if (input.to === 'SHIPPED') await queueOrderShipped(tx, order.id);
+    if (input.to === 'DELIVERED') await queueOrderDelivered(tx, order.id);
+    if (input.to === 'CANCELLED') await queueOrderCancelled(tx, order.id, { paid, byStore: true });
+
     await logAudit({
       actor,
       action: 'order.status.change',
@@ -317,15 +322,12 @@ export async function adminChangeOrderStatus(
       after: { status: input.to, note, ...(rule.needsTracking ? { courierName: courier, trackingNumber: awb } : {}), ...audit },
       tx,
     });
-    return { ok: true, message: `Order moved to ${input.to}.`, status: input.to, refundRequestId, order, paid };
+    return { ok: true, message: `Order moved to ${input.to}.`, status: input.to, refundRequestId };
   });
 
   if (!out.ok) return out;
-  const { order, paid, ...result } = out;
-  // Emails after the commit (never inside the transaction).
-  if (order && input.to === 'SHIPPED' && courier && awb) await sendOrderShipped(order, courier, awb, trackingLink(courier, awb)?.url ?? null);
-  if (order && input.to === 'CANCELLED') await sendOrderCancelledByStore(order, !!paid);
-  return result;
+  await kickEmails();
+  return out;
 }
 
 // ───────── Tracking fix (already shipped) ─────────

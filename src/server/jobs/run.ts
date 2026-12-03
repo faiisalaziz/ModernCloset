@@ -4,6 +4,7 @@
 
 import type { JobTrigger, Prisma } from '@/generated/prisma/client';
 import { db } from '@/lib/db';
+import { sendEmailsJob } from './emails';
 import { expireUnpaidOrders } from './expire';
 import { housekeeping } from './housekeeping';
 import { reconcilePayments } from './reconcile';
@@ -22,6 +23,12 @@ export const JOBS = {
     schedule: 'Every 30 minutes',
     description: 'Fixes orders Razorpay shows as paid but we still have as unpaid, and reports paid orders Razorpay doesn’t confirm.',
     run: () => reconcilePayments(),
+  },
+  'send-emails': {
+    label: 'Send emails',
+    schedule: 'Every minute',
+    description: 'Sends queued emails and retries failed ones with backoff (gives up after 7 attempts), and queues back-in-stock emails.',
+    run: () => sendEmailsJob(),
   },
   housekeeping: {
     label: 'Housekeeping',

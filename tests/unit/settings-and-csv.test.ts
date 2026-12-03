@@ -45,6 +45,7 @@ describe('settings validation', () => {
     freeAbove: '1499',
     expiryMinutes: '30',
     lowStockThreshold: '5',
+    alertEmails: '',
     invoicePrefix: 'mc',
   };
 
@@ -62,6 +63,7 @@ describe('settings validation', () => {
       'invoice.prefix': 'MC',
       'orders.expiryMinutes': 30,
       'inventory.lowStockThreshold': 5,
+      'email.alertRecipients': [],
     });
   });
 

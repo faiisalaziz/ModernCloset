@@ -15,7 +15,8 @@ export type NavIcon =
   | 'reviews'
   | 'settings'
   | 'audit'
-  | 'reports';
+  | 'reports'
+  | 'emails';
 
 export type NavItem = { href: string; label: string; icon: NavIcon; permission: Permission };
 
@@ -39,4 +40,5 @@ export const ADMIN_NAV: NavItem[] = [
   { href: '/admin/pincodes', label: 'Pincodes', icon: 'pincodes', permission: 'settings.manage' },
   { href: '/admin/audit-log', label: 'Audit log', icon: 'audit', permission: 'audit.view' },
   { href: '/admin/jobs', label: 'Jobs', icon: 'settings', permission: 'jobs.manage' },
+  { href: '/admin/emails', label: 'Emails', icon: 'emails', permission: 'emails.manage' },
 ];

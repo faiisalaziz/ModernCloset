@@ -12,7 +12,7 @@ import { can } from '@/lib/permissions';
 import { logAudit } from '@/server/audit';
 import type { CurrentUser } from '@/server/auth/session';
 import { ORDER_NUMBER_PATTERN } from '@/server/orders/number';
-import { sendRefundIssued } from './emails';
+import { kickEmails } from '@/server/email/outbox';
 import { flagPaymentIssue } from './issues';
 import { gateway, GatewayError } from './razorpay';
 import { applyRefundStatus } from './refund';
@@ -138,7 +138,7 @@ export async function issueRefund(actor: Actor, raw: unknown): Promise<RefundRes
     return { ok: false, status: 502, message: `Razorpay refused the refund: ${why} Nothing was refunded.` };
   }
   if (input.requestId) await db.refundRequest.updateMany({ where: { id: input.requestId, status: 'APPROVED' }, data: { status: 'COMPLETED' } });
-  await sendRefundIssued(order, amount!);
+  await kickEmails(); // the refund email is queued when Razorpay confirms it (see applyRefundStatus)
   return { ok: true, message: `Refund of ${formatINR(amount!)} started.`, refundId };
 }
 

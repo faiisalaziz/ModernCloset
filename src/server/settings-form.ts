@@ -24,6 +24,7 @@ export type SettingsFormValues = {
   freeAbove: string;
   expiryMinutes: string;
   lowStockThreshold: string;
+  alertEmails: string;
   invoicePrefix: string;
 };
 
@@ -78,6 +79,13 @@ export const settingsFormSchema = z
       .regex(/^\d{1,5}$/, { error: 'Enter a whole number, 0 to 10,000.' })
       .transform(Number)
       .refine((n) => n <= 10_000, { error: 'Enter a whole number, 0 to 10,000.' }),
+    alertEmails: z
+      .string()
+      .trim()
+      .max(600)
+      .transform((s) => [...new Set(s.split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))])
+      .refine((list) => list.length <= 10, { error: 'At most 10 addresses.' })
+      .refine((list) => list.every((e) => z.email().safeParse(e).success), { error: 'One of these isn’t a valid email address.' }),
     invoicePrefix: z
       .string()
       .trim()
@@ -115,6 +123,7 @@ export function formToSettings(v: z.infer<typeof settingsFormSchema>): Partial<S
     'shipping.freeAbovePaise': v.freeAbove ? rupeesToPaise(v.freeAbove) : null,
     'orders.expiryMinutes': v.expiryMinutes,
     'inventory.lowStockThreshold': v.lowStockThreshold,
+    'email.alertRecipients': v.alertEmails,
     'invoice.prefix': v.invoicePrefix,
   };
 }
@@ -141,6 +150,7 @@ export function settingsToForm(s: Settings): SettingsFormValues {
     freeAbove: paiseToRupeesInput(s['shipping.freeAbovePaise']),
     expiryMinutes: String(s['orders.expiryMinutes']),
     lowStockThreshold: String(s['inventory.lowStockThreshold']),
+    alertEmails: s['email.alertRecipients'].join(', '),
     invoicePrefix: s['invoice.prefix'],
   };
 }

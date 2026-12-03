@@ -6,7 +6,8 @@ import { canTransition, type OrderStatus } from '@/lib/orders/status';
 import { changeOrderStatus } from '@/server/orders/transitions';
 import { flagPaymentIssue } from './issues';
 import { gateway, GatewayError, type RzpRefund } from './razorpay';
-import { sendLatePaymentRefund } from './emails';
+import { kickEmails } from '@/server/email/outbox';
+import { queueRefundEmail } from './emails';
 
 export type RefundNotice = 'soldOut' | 'cancelled' | null;
 
@@ -21,6 +22,8 @@ export async function refundPayment(paymentRowId: string, reason: string, opts: 
     const existing = await tx.refund.findFirst({ where: { paymentId: p.id, status: { in: ['PENDING', 'PROCESSED'] } } });
     if (existing) return null;
     const refund = await tx.refund.create({ data: { paymentId: p.id, orderId: p.orderId, amount: p.amount, reason } });
+    // Late payments: the customer hears at once why the money is coming back (sent once per refund).
+    if (opts.notify) await queueRefundEmail(tx, refund.id, opts.notify);
     await flagPaymentIssue(tx, {
       kind: opts.kind,
       message: `${reason} A full refund of ${p.amount} paise was started automatically.`,
@@ -53,7 +56,7 @@ export async function refundPayment(paymentRowId: string, reason: string, opts: 
     });
     return 'failed';
   }
-  if (opts.notify) await sendLatePaymentRefund(payment.order, refund.amount, opts.notify);
+  await kickEmails();
   return 'started';
 }
 
@@ -65,6 +68,7 @@ export async function applyRefundStatus(refundId: string, status: RefundStatus) 
     if (r.status === 'PROCESSED') return; // a processed refund never goes back
     await tx.refund.update({ where: { id: r.id }, data: { status, ...(status === 'PROCESSED' ? { processedAt: new Date() } : {}) } });
     if (status !== 'PROCESSED') return;
+    await queueRefundEmail(tx, r.id); // same key as an earlier late-payment notice: never sent twice
 
     const done = await tx.refund.aggregate({ where: { paymentId: r.paymentId, status: 'PROCESSED' }, _sum: { amount: true } });
     if ((done._sum.amount ?? 0) < r.payment.amount) return; // partial refund: payment stays CAPTURED
@@ -93,6 +97,7 @@ export async function applyRefundEvent(entity: RzpRefund, status: 'PROCESSED' | 
       : await db.refund.create({ data: { paymentId: payment.id, orderId: payment.orderId, amount: entity.amount, razorpayRefundId: entity.id, reason: 'Refund made in the Razorpay dashboard' } });
   }
   await applyRefundStatus(refund.id, status);
+  if (status === 'PROCESSED') await kickEmails();
   if (status === 'FAILED') {
     const p = await db.payment.findUniqueOrThrow({ where: { id: refund.paymentId } });
     await flagPaymentIssue(db, {

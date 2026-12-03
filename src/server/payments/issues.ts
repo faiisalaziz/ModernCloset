@@ -1,5 +1,7 @@
 import type { Prisma, PaymentIssueKind } from '@/generated/prisma/client';
 import { db } from '@/lib/db';
+import { siteUrl } from '@/lib/site';
+import { kickEmails, queueAdminAlert } from '@/server/email/outbox';
 
 type Client = Prisma.TransactionClient | typeof db;
 
@@ -39,13 +41,20 @@ export async function flagPaymentIssue(client: Client, issue: IssueInput): Promi
     receivedAmount: issue.receivedAmount ?? null,
     details: issue.details,
   };
-  if (issue.razorpayPaymentId) {
-    await client.paymentIssue.upsert({
-      where: { kind_razorpayPaymentId: { kind: issue.kind, razorpayPaymentId: issue.razorpayPaymentId } },
-      create: data,
-      update: {},
-    });
-  } else {
-    await client.paymentIssue.create({ data });
-  }
+  const saved = issue.razorpayPaymentId
+    ? await client.paymentIssue.upsert({
+        where: { kind_razorpayPaymentId: { kind: issue.kind, razorpayPaymentId: issue.razorpayPaymentId } },
+        create: data,
+        update: {},
+      })
+    : await client.paymentIssue.create({ data });
+
+  // Admins get an email per issue (the key is the issue id, so a repeated event emails once).
+  const order = issue.orderId ? await client.order.findUnique({ where: { id: issue.orderId }, select: { orderNumber: true } }) : null;
+  await queueAdminAlert(client, {
+    event: `payment.issue:${saved.id}`,
+    template: 'adminPaymentIssue',
+    props: { kind: issue.kind, message: issue.message, orderNumber: order?.orderNumber ?? null, adminLink: `${siteUrl()}/admin/payment-issues` },
+  });
+  if (client === db) await kickEmails(); // inside a transaction the send-emails job sends it after commit
 }

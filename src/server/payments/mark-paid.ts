@@ -7,7 +7,8 @@ import { getSettings } from '@/server/settings';
 import { changeOrderStatus } from '@/server/orders/transitions';
 import type { OrderStatus } from '@/lib/orders/status';
 import { nextInvoiceNumber } from './invoice';
-import { sendOrderConfirmation } from './emails';
+import { kickEmails } from '@/server/email/outbox';
+import { queueLowStockAlerts, queueOrderPaid } from './emails';
 import { refundPayment } from './refund';
 import type { RzpPayment } from './razorpay';
 import { safePayment } from './razorpay';
@@ -110,14 +111,17 @@ export async function markOrderPaid(orderId: string, paymentRowId: string, payme
       const src = await tx.order.findUnique({ where: { id: orderId }, select: { sourceCartId: true } });
       if (src?.sourceCartId) await tx.cartItem.deleteMany({ where: { cartId: src.sourceCartId, variantId: { in: ids } } });
 
+      // Emails are queued with the payment (sent after commit; a provider outage can't undo the payment).
+      await queueOrderPaid(tx, orderId);
+      await queueLowStockAlerts(tx, ids, now);
+
       return { result: hasReservation ? 'paid' : 'latePaid', invoiceNumber };
     },
     { timeout: 15_000 },
   );
 
-  const order = await db.order.findUniqueOrThrow({ where: { id: orderId }, select: { id: true, orderNumber: true, email: true, grandTotal: true, userId: true } });
   if (outcome.result === 'paid' || outcome.result === 'latePaid') {
-    await sendOrderConfirmation(order, outcome.invoiceNumber ?? null);
+    await kickEmails();
     return { result: outcome.result };
   }
   if (outcome.result === 'refunding') {

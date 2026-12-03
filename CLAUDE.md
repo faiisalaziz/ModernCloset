@@ -222,9 +222,9 @@ any transition not listed there.
 
 ## Background jobs
 
-- `src/server/jobs/`: `expire.ts` (every 5 min), `reconcile.ts` (every 30 min), `housekeeping.ts` (daily);
+- `src/server/jobs/`: `emails.ts` (every minute), `expire.ts` (every 5 min), `reconcile.ts` (every 30 min), `housekeeping.ts` (daily);
   `run.ts` (`runJob`, the `JOBS` list, JobRun log, skip if already running); `http.ts` (`cronAuthorized`).
-- Routes `/api/cron/{expire-orders,reconcile,housekeeping}` need `CRON_SECRET` as `Authorization: Bearer …`
+- Routes `/api/cron/{send-emails,expire-orders,reconcile,housekeeping}` need `CRON_SECRET` as `Authorization: Bearer …`
   (Vercel Cron) or `x-cron-secret: …`. Schedule in `vercel.json`. CLI: `npm run job:<name>`.
 - Every job must be idempotent and safe when runs overlap: guarded status changes, `FOR UPDATE SKIP LOCKED`.
   Expiry asks Razorpay first (`fetchOrderPayments`) and marks paid instead of releasing when a payment exists.
@@ -272,6 +272,22 @@ any transition not listed there.
 - `ProductVariant.costPrice` (optional, paise) is for stock valuation only; never show it on the storefront.
 - Setting `inventory.lowStockThreshold` (Settings page, default 5): low = 1..threshold available, out = 0.
 
+## Email
+
+- **Never send email directly.** Queue it with `queueEmail(tx, { event, template, to, props })`
+  (`src/server/email/outbox.ts`) inside the same transaction as the event, then call `kickEmails()` after the
+  transaction (sends in the background via `after()`; inline outside a request). Order/payment/stock helpers live in
+  `src/server/payments/emails.ts`; admin alerts via `queueAdminAlert` (setting `email.alertRecipients`, else ADMINs).
+- `EmailLog` is outbox + log: unique `(eventKey, recipient)` (event keys like `order.confirmed:<n>`, `refund:<id>`), so a
+  repeated event never sends twice. Job `send-emails` (every minute) claims rows with `FOR UPDATE SKIP LOCKED` +
+  `lockedUntil`, retries with `BACKOFF_MINUTES` and marks FAILED after `MAX_ATTEMPTS` (422 = permanent). The row id is
+  the provider's idempotency key.
+- Templates: `src/server/email/templates/` (React Email; plain text generated from the HTML). Each has a subject, sample
+  data (preview at `/api/admin/emails/preview/<name>`, dev only) and `secret` for one-time links (props encrypted with
+  `AUTH_SECRET`, wiped after sending). Build order emails only from order snapshots (`orderEmailProps`).
+- Provider: `EMAIL_PROVIDER=resend` + `RESEND_API_KEY` + `EMAIL_FROM` (`src/server/email/resend.ts`, plain fetch), else
+  console. Tests swap it with `setEmailService`. Transactional mail only; no marketing emails.
+
 ## Customer account
 
 - Pages under `src/app/(shop)/account/` (overview, orders, order detail, addresses, profile); guest tracking at
@@ -309,7 +325,7 @@ any transition not listed there.
 - Auth logic lives in `src/server/auth/service.ts` (framework-free, tested); server actions in
   `src/app/(auth)/actions.ts` only parse forms and call it.
 - Never reveal whether an email has an account (signup, login and forgot-password use generic replies).
-- Emails go through `EmailService` (`src/server/email`); dev prints them to the server log.
+- Auth emails (verify, reset, existing-account notice, welcome after verification) go through the email outbox (see Email).
 
 ## How we work
 

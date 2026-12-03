@@ -2,7 +2,9 @@
 // tested directly; the server actions and the Auth.js config call into it.
 import { db } from '@/lib/db';
 import { Prisma, type Role } from '@/generated/prisma/client';
-import { getEmailService } from '@/server/email';
+import { createHash } from 'node:crypto';
+import { istYmd } from '@/lib/ist';
+import { kickEmails, queueEmail } from '@/server/email/outbox';
 import { burnPasswordCheck, hashPassword, verifyPassword } from './passwords';
 import { LIMITS, enforceLimits, resetLimit } from './rate-limit';
 import { consumeToken, issueToken } from './tokens';
@@ -27,14 +29,20 @@ export function appUrl(path: string) {
   return `${base}${path}`;
 }
 
+/** A short, non-secret id for a token, so each new link is its own email (and a retry isn't). */
+const tokenRef = (token: string) => createHash('sha256').update(token).digest('hex').slice(0, 16);
+
 async function sendVerificationEmail(user: { id: string; email: string; name: string | null }) {
   const token = await issueToken(user.id, 'EMAIL_VERIFY');
-  const link = appUrl(`/verify-email?token=${token}`);
-  await getEmailService().send({
-    to: user.email,
-    subject: 'Confirm your email · Modern Closet',
-    text: `Hi ${user.name ?? 'there'},\n\nConfirm your email address to start ordering:\n${link}\n\nThis link expires in 24 hours. If you didn't sign up, ignore this email.`,
-  });
+  // The link is stored encrypted in the outbox and wiped once sent.
+  await queueEmail(db, { event: `auth.verify:${tokenRef(token)}`, template: 'verifyEmail', to: user.email, props: { name: user.name, link: appUrl(`/verify-email?token=${token}`) } });
+  await kickEmails();
+}
+
+/** Welcome, once per account, after the email address is confirmed. */
+async function sendWelcome(user: { id: string; email: string; name: string | null }) {
+  await queueEmail(db, { event: `user.welcome:${user.id}`, template: 'welcome', to: user.email, props: { name: user.name, shopUrl: appUrl('/shop') } });
+  await kickEmails();
 }
 
 // ───────────────────────── Signup ─────────────────────────
@@ -53,11 +61,9 @@ export async function signup(input: Record<string, unknown>, ip: string): Promis
   if (existing) {
     // Tell the real owner, not the person on the form.
     if (!existing.isBlocked) {
-      await getEmailService().send({
-        to: email,
-        subject: 'Someone tried to sign up with your email · Modern Closet',
-        text: `Someone tried to create a Modern Closet account with this email, but you already have one.\n\nLog in: ${appUrl('/login')}\nForgot your password? ${appUrl('/forgot-password')}\n\nIf this wasn't you, you can ignore this email.`,
-      });
+      // At most one of these per address per day.
+      await queueEmail(db, { event: `auth.signup-existing:${istYmd(new Date())}`, template: 'signupExisting', to: email, props: { loginUrl: appUrl('/login'), resetUrl: appUrl('/forgot-password') } });
+      await kickEmails();
     }
     return { ok: true, message: SIGNUP_SENT };
   }
@@ -116,11 +122,8 @@ export async function requestPasswordReset(input: Record<string, unknown>, ip: s
   const user = await db.user.findUnique({ where: { email }, select: { id: true, name: true, isBlocked: true } });
   if (user && !user.isBlocked) {
     const token = await issueToken(user.id, 'PASSWORD_RESET');
-    await getEmailService().send({
-      to: email,
-      subject: 'Reset your password · Modern Closet',
-      text: `Hi ${user.name ?? 'there'},\n\nReset your password here:\n${appUrl(`/reset-password?token=${token}`)}\n\nThis link expires in 1 hour and works once. If you didn't ask for this, ignore this email; your password won't change.`,
-    });
+    await queueEmail(db, { event: `auth.reset:${tokenRef(token)}`, template: 'resetPassword', to: email, props: { name: user.name, link: appUrl(`/reset-password?token=${token}`) } });
+    await kickEmails();
   }
   return { ok: true, message: RESET_SENT };
 }
@@ -171,7 +174,8 @@ export async function changePassword(userId: string, currentPassword: string, ne
 export async function verifyEmail(token: string): Promise<ActionResult> {
   const userId = await consumeToken(token, 'EMAIL_VERIFY');
   if (!userId) return { ok: false, message: INVALID_LINK };
-  await db.user.update({ where: { id: userId }, data: { emailVerified: new Date() } });
+  const user = await db.user.update({ where: { id: userId }, data: { emailVerified: new Date() }, select: { id: true, email: true, name: true } });
+  await sendWelcome(user);
   return { ok: true, message: 'Your email is confirmed. Thanks!' };
 }
 
@@ -206,6 +210,7 @@ export async function findOrCreateGoogleUser(profile: GoogleProfile): Promise<Au
 
   if (!user) {
     user = await db.user.create({ data: { email, name: profile.name ?? null, emailVerified: new Date() }, select });
+    await sendWelcome(user);
   } else if (!user.emailVerified) {
     // An unverified password account with this email may have been created by someone
     // else to hijack it later. Google just proved who owns the inbox, so drop that

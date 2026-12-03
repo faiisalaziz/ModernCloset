@@ -3,6 +3,8 @@
 
 import type { Prisma } from '@/generated/prisma/client';
 import { db } from '@/lib/db';
+import { kickEmails } from '@/server/email/outbox';
+import { queuePaymentFailed } from './emails';
 import { flagPaymentIssue } from './issues';
 import { markOrderPaid, type MarkPaidResult } from './mark-paid';
 import { gateway, GatewayError, safePayment, type RzpPayment } from './razorpay';
@@ -27,6 +29,9 @@ export async function recordPaymentFailure(row: PaymentRow, p: RzpPayment): Prom
       rawPayload: safePayment(p) as Prisma.InputJsonValue,
     },
   });
+  // Tell the customer they can retry (once per failed attempt; only while the order still waits for payment).
+  await queuePaymentFailed(db, row.id);
+  await kickEmails();
 }
 
 /**

@@ -1,6 +1,7 @@
 // Job: housekeeping (daily). Only deletes data that has no further use; orders, payments,
 // refunds and invoices are never touched.
 
+import { Prisma } from '@/generated/prisma/client';
 import { db } from '@/lib/db';
 import { deleteStaleGuestCarts } from '@/server/cart/cleanup';
 
@@ -17,5 +18,13 @@ export async function housekeeping(now = new Date()) {
   // Rate-limit windows are written with the database clock, so compare with it too.
   const rateLimits = await db.$executeRaw`DELETE FROM "RateLimit" WHERE "windowStart" < now() - interval '1 day'`;
   const jobRuns = (await db.jobRun.deleteMany({ where: { startedAt: { lt: new Date(now.getTime() - 90 * DAY) } } })).count;
-  return { guestCarts, authTokens, webhookEvents, rateLimits, jobRuns };
+  // Email log: keep a year of sent mail; failed emails lose their data (personal details) after 30 days.
+  const emailsDeleted = (await db.emailLog.deleteMany({ where: { status: 'SENT', sentAt: { lt: new Date(now.getTime() - 365 * DAY) } } })).count;
+  const emailsCleared = (
+    await db.emailLog.updateMany({
+      where: { status: 'FAILED', failedAt: { lt: new Date(now.getTime() - 30 * DAY) }, OR: [{ props: { not: Prisma.DbNull } }, { propsEncrypted: { not: null } }] },
+      data: { props: Prisma.DbNull, propsEncrypted: null },
+    })
+  ).count;
+  return { guestCarts, authTokens, webhookEvents, rateLimits, jobRuns, emailsDeleted, emailsCleared };
 }

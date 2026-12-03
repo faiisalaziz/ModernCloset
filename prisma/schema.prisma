@@ -626,6 +626,43 @@ model OrderNote {
   @@index([orderId, createdAt])
 }
 
+// ───────────────────────── Email ─────────────────────────
+
+enum EmailStatus {
+  QUEUED // waiting to be sent (or to be retried at nextAttemptAt)
+  SENDING // claimed by a sender until lockedUntil
+  SENT
+  FAILED // gave up after the retry limit, or the provider refused the address
+}
+
+// Outbox and log in one: every email is queued here (in the same transaction as the event that
+// causes it) and sent in the background with retries. (eventKey, recipient) is unique, so the same
+// email is never queued, or sent, twice. Transactional mail only: no marketing.
+model EmailLog {
+  id             String      @id @default(cuid())
+  eventKey       String // e.g. "order.confirmed:WEB-2026-000123"
+  template       String
+  recipient      String // lowercased
+  subject        String
+  props          Json? // template data; cleared once sent
+  propsEncrypted String? // AES-GCM, for emails carrying secret links (verify, reset); cleared once sent
+  status         EmailStatus @default(QUEUED)
+  attempts       Int         @default(0)
+  nextAttemptAt  DateTime // app-written
+  lockedUntil    DateTime?
+  lastError      String?
+  providerId     String? // the provider's message id
+  sentAt         DateTime?
+  failedAt       DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@unique([eventKey, recipient])
+  @@index([status, nextAttemptAt])
+  @@index([recipient])
+  @@index([template, createdAt])
+}
+
 model WebhookEvent {
   id          String    @id @default(cuid())
   eventId     String    @unique // provider's event ID: a repeat delivery hits this unique key

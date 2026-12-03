@@ -183,12 +183,43 @@ on shipping** (off by default; ask your CA).
 - **What counts as a sale:** paid orders (on the day they were paid, India time) minus refunds that Razorpay
   processed (on the day they were processed). Unpaid orders and pending refunds never count.
 
+## Email (Resend)
+
+Every email (sign-up, password reset, order confirmation, payment failed, shipped, delivered, cancelled, refund,
+back in stock, and store alerts for admins) is **queued** in the database and sent in the background, with
+retries. If Resend is down, checkout and payments still work; the emails go out when it's back. Each email is
+sent once: the same event never emails the same person twice. See every email, its status and retries in
+**Admin › Emails** (admins), where failed emails can be retried. In development, the same page links to a
+preview of every template with sample data. Only transactional (service) emails are sent: no marketing.
+
+**Set up Resend (once):**
+1. Create an account at resend.com → **API Keys** → create a key with *Sending access*. Put it in `.env` as
+   `RESEND_API_KEY` (and in your host's environment variables). Never share it.
+2. **Domains → Add domain.** Use a subdomain just for these emails, e.g. `mail.yourdomain.in`, so your main
+   domain's reputation (and any future marketing mail on another subdomain) stays separate.
+3. Resend shows DNS records. Add them at your domain registrar / DNS host exactly as shown:
+   - **SPF**: a `TXT` record (and an `MX` record) on the `send.mail…` name Resend gives. It lets Resend send for you.
+   - **DKIM**: a `TXT` record named like `resend._domainkey.mail…`. It signs every email so it can't be forged.
+   - **DMARC**: add a `TXT` record named `_dmarc.yourdomain.in` with
+     `v=DMARC1; p=none; rua=mailto:you@yourdomain.in`. After a few weeks of clean reports, change `p=none` to
+     `p=quarantine`.
+4. Press **Verify** in Resend (DNS can take minutes to hours).
+5. In `.env`: `EMAIL_PROVIDER="resend"`, `EMAIL_FROM="Modern Closet <orders@mail.yourdomain.in>"` (must be on the
+   verified domain) and, optionally, `EMAIL_REPLY_TO="support@yourdomain.in"` so replies reach a real inbox.
+6. Restart the app and sign up with your own email to test. Check **Admin › Emails**: the email shows as *sent*.
+
+**Store alerts** (new paid order, low stock, payment problems) go to the addresses in **Settings › Store alert
+emails**, or to every admin when that's empty. Emails are sent by the `send-emails` job every minute (also
+triggered right after each event); on Vercel Hobby, schedule `/api/cron/send-emails` every minute on cron-job.org
+like the other jobs.
+
 ## Background jobs
 
 | Job | Schedule | What it does |
 |---|---|---|
 | Expire unpaid orders | every 5 min | Asks Razorpay first; marks paid if a payment went through, otherwise cancels and releases the held stock |
 | Reconcile payments | every 30 min | Fixes orders Razorpay shows as paid that we still have as unpaid; reports paid orders Razorpay doesn't confirm (Admin › Payment issues) |
+| Send emails | every minute | Sends queued emails and retries (1, 5, 15, 60, 180, 360 min; then *failed*); queues back-in-stock emails |
 | Housekeeping | daily 03:00 IST | Deletes guest carts > 30 days, expired login tokens, processed webhook records > 90 days, old job logs |
 
 All three are safe to run at the same time as each other or as themselves. See runs and press **Run now** in

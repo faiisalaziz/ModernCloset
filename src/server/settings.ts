@@ -44,6 +44,8 @@ export const SETTING_SCHEMAS = {
   'cart.maxQtyPerItem': z.number().int().min(1).max(99),
   /** A variant at or below this stock shows a low-stock warning. */
   'inventory.lowStockThreshold': z.number().int().min(0).max(10_000),
+  /** Who gets store alerts (new order, low stock, payment issues). Empty = every ADMIN. */
+  'email.alertRecipients': z.array(z.email()).max(10),
 } as const;
 
 export type SettingKey = keyof typeof SETTING_SCHEMAS;
@@ -75,6 +77,7 @@ export const DEFAULT_SETTINGS: Settings = {
   'catalog.skuBrand': 'MC',
   'inventory.lowStockThreshold': 5,
   'cart.maxQtyPerItem': 5,
+  'email.alertRecipients': [],
 };
 
 /** All settings, with defaults for anything missing or invalid. */

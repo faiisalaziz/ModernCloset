@@ -170,6 +170,7 @@ describe('settings', () => {
     freeAbove: '',
     expiryMinutes: '45',
     lowStockThreshold: '5',
+    alertEmails: '',
     invoicePrefix: 'MCX',
   };
 
