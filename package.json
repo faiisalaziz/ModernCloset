@@ -17,6 +17,7 @@
     "lint": "eslint .",
     "db:seed": "tsx prisma/seed.ts",
     "create-admin": "tsx scripts/create-admin.ts",
+    "demo:data": "tsx scripts/demo-data.ts",
     "test:unit": "vitest run --project unit",
     "test:db": "vitest run --project db",
     "db:local": "tsx scripts/local-db.ts",
