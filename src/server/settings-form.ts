@@ -23,6 +23,7 @@ export type SettingsFormValues = {
   flatFee: string;
   freeAbove: string;
   expiryMinutes: string;
+  lowStockThreshold: string;
   invoicePrefix: string;
 };
 
@@ -71,6 +72,12 @@ export const settingsFormSchema = z
       .regex(/^\d{1,4}$/, { error: 'Enter whole minutes.' })
       .transform(Number)
       .refine((n) => n >= 5 && n <= 1440, { error: 'Between 5 and 1440 minutes (24 hours).' }),
+    lowStockThreshold: z
+      .string()
+      .trim()
+      .regex(/^\d{1,5}$/, { error: 'Enter a whole number, 0 to 10,000.' })
+      .transform(Number)
+      .refine((n) => n <= 10_000, { error: 'Enter a whole number, 0 to 10,000.' }),
     invoicePrefix: z
       .string()
       .trim()
@@ -107,6 +114,7 @@ export function formToSettings(v: z.infer<typeof settingsFormSchema>): Partial<S
     'shipping.flatFeePaise': v.flatFee,
     'shipping.freeAbovePaise': v.freeAbove ? rupeesToPaise(v.freeAbove) : null,
     'orders.expiryMinutes': v.expiryMinutes,
+    'inventory.lowStockThreshold': v.lowStockThreshold,
     'invoice.prefix': v.invoicePrefix,
   };
 }
@@ -132,6 +140,7 @@ export function settingsToForm(s: Settings): SettingsFormValues {
     flatFee: paiseToRupeesInput(s['shipping.flatFeePaise']),
     freeAbove: paiseToRupeesInput(s['shipping.freeAbovePaise']),
     expiryMinutes: String(s['orders.expiryMinutes']),
+    lowStockThreshold: String(s['inventory.lowStockThreshold']),
     invoicePrefix: s['invoice.prefix'],
   };
 }

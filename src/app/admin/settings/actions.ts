@@ -24,6 +24,7 @@ export async function saveSettingsAction(_prev: SettingsState, formData: FormDat
       flatFee: get('flatFee'),
       freeAbove: get('freeAbove'),
       expiryMinutes: get('expiryMinutes'),
+      lowStockThreshold: get('lowStockThreshold'),
       invoicePrefix: get('invoicePrefix'),
     },
     user,

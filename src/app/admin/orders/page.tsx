@@ -27,8 +27,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const query = parseOrderListQuery(raw);
   const { rows, total, byStatus } = await listOrders(query);
   const params: SearchParams = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
-  const filtered = Boolean(query.q || query.status || query.from || query.to);
-  const exportHref = hrefWith('/api/admin/orders/export', { q: query.q, status: query.status, from: query.from, to: query.to }, {});
+  const filtered = Boolean(query.q || query.status || query.from || query.to || query.payment || query.place);
+  const keep = { q: query.q, from: query.from, to: query.to, payment: query.payment, place: query.place };
+  const exportHref = hrefWith('/api/admin/orders/export', { ...keep, status: query.status }, {});
 
   const columns: Column<Row>[] = [
     {
@@ -86,7 +87,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           All
         </Link>
         {TABS.map((s) => (
-          <Link key={s} href={hrefWith('/admin/orders', { q: query.q, from: query.from, to: query.to }, { status: s })} aria-current={query.status === s ? 'page' : undefined}>
+          <Link key={s} href={hrefWith('/admin/orders', keep, { status: s })} aria-current={query.status === s ? 'page' : undefined}>
             {STATUS_LABELS[s]} <span>{byStatus[s] ?? 0}</span>
           </Link>
         ))}
@@ -101,6 +102,19 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           defaultValue={query.status ?? ''}
           options={ORDER_STATUSES.map((s) => ({ value: s, label: `${STATUS_LABELS[s]} (${byStatus[s] ?? 0})` }))}
         />
+        <SelectField
+          name="payment"
+          label="Payment"
+          placeholder="Any"
+          defaultValue={query.payment ?? ''}
+          options={[
+            { value: 'paid', label: 'Paid' },
+            { value: 'unpaid', label: 'Not paid' },
+            { value: 'refunded', label: 'Refunded (any amount)' },
+            { value: 'failed', label: 'Had a failed attempt' },
+          ]}
+        />
+        <TextField name="place" label="State or pincode" defaultValue={query.place ?? ''} placeholder="Karnataka or 560001" maxLength={60} />
         <TextField name="from" label="Placed from" type="date" defaultValue={query.from ?? ''} />
         <TextField name="to" label="Placed to" type="date" defaultValue={query.to ?? ''} />
         <div className={adminStyles.filterActions}>

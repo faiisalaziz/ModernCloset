@@ -44,6 +44,7 @@ describe('settings validation', () => {
     flatFee: '99',
     freeAbove: '1499',
     expiryMinutes: '30',
+    lowStockThreshold: '5',
     invoicePrefix: 'mc',
   };
 
@@ -60,6 +61,7 @@ describe('settings validation', () => {
       'shipping.freeAbovePaise': 149_900,
       'invoice.prefix': 'MC',
       'orders.expiryMinutes': 30,
+      'inventory.lowStockThreshold': 5,
     });
   });
 

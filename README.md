@@ -169,6 +169,20 @@ failures, late payments and refunds.
 The products list warns about published products without one. Optional setting: **Settings › Tax › Charge GST
 on shipping** (off by default; ask your CA).
 
+## Inventory, dashboard and reports
+
+- **Admin › Inventory** (STAFF and ADMIN): every variant with stock, reserved (held by unpaid orders) and available;
+  tabs for low and out of stock; search by SKU. **Adjust** adds or removes units with a reason (restock, damaged,
+  correction, store transfer); **History** shows every movement and lets you set a cost price.
+  **Bulk update (CSV)**: `sku` + `quantity` (set) or `change` (+/−), optional `reason` and `cost`; preview, error
+  report, then apply (all rows or none). The low-stock level is in **Settings › Orders**.
+- **Dashboard**: orders to ship, low stock, payment failures and return requests for everyone; admins also see net
+  sales (today, 7 and 30 days), average order value, top products and a 30-day chart.
+- **Admin › Reports** (admins only): sales by day, by product, by category, GST summary (by rate, CGST/SGST/IGST),
+  refunds, stock valuation. Date filters are India days; every report has **Export CSV**.
+- **What counts as a sale:** paid orders (on the day they were paid, India time) minus refunds that Razorpay
+  processed (on the day they were processed). Unpaid orders and pending refunds never count.
+
 ## Background jobs
 
 | Job | Schedule | What it does |

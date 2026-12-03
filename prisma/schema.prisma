@@ -79,6 +79,9 @@ enum StockMovementReason {
   RESERVE
   RELEASE
   RESTOCK
+  DAMAGED // stock adjustment: damaged / written off
+  CORRECTION // stock adjustment: count corrected
+  TRANSFER // stock adjustment: moved to or from a physical store
 }
 
 // ───────────────────────── Customers ─────────────────────────
@@ -276,6 +279,7 @@ model ProductVariant {
   mrp           Int // paise
   price         Int // paise, CHECK price <= mrp
   stock         Int      @default(0) // website stock pool only; CHECK >= 0
+  costPrice     Int? // paise, what one piece cost us (stock valuation); CHECK >= 0
   reservedStock Int      @default(0) // held by unpaid orders; CHECK 0 <= reservedStock <= stock
   isActive      Boolean  @default(true)
   barcode       String?
@@ -426,6 +430,7 @@ model Order {
   @@index([email])
   @@index([status, createdAt])
   @@index([createdAt])
+  @@index([paidAt])
   @@index([status, expiresAt])
   @@index([sourceCartId, status])
 }
@@ -507,6 +512,7 @@ model Payment {
 
   @@index([orderId])
   @@index([status, createdAt])
+  @@index([failedAt])
 }
 
 // Payments that need a person to look at them: wrong amounts, unknown orders, late payments that
@@ -639,6 +645,7 @@ model Refund {
   amount           Int // paise
   razorpayRefundId String?      @unique
   status           RefundStatus @default(PENDING)
+  processedAt      DateTime? // when Razorpay confirmed it (app-written; reports date refunds by this)
   reason           String?
   // Admin refunds: who issued it, and a per-submit key so a double click can't refund twice.
   createdById      String?
@@ -652,6 +659,7 @@ model Refund {
 
   @@index([paymentId])
   @@index([orderId])
+  @@index([processedAt])
 }
 
 // ───────────────────────── Coupons ─────────────────────────
@@ -758,6 +766,7 @@ model StockMovement {
   reason      StockMovementReason
   refType     String? // "Order", "Return", "Manual" ...
   refId       String?
+  note        String? // why (stock adjustments)
   createdById String?
   createdAt   DateTime            @default(now())
   updatedAt   DateTime            @updatedAt

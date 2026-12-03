@@ -254,6 +254,24 @@ any transition not listed there.
   order tax − item tax.
 - CSV output: `toCsv`/`csvCell` in `src/lib/csv.ts` (formula-safe). `Order.placedAt` is written by checkout (app time).
 
+## Inventory, dashboard and reports
+
+- **What counts as a sale** (one definition, `src/server/reports/definition.ts`; use it everywhere):
+  sale = order with `paidAt` (grand total incl. GST + shipping), dated by `paidAt`; refund = Refund `PROCESSED`, dated by
+  `Refund.processedAt`; **net sales = sales − refunds**; AOV = net ÷ sale orders. Product/category reports leave out
+  CANCELLED/REFUNDED orders and show reconciliation rows (charges, reversed orders, refunds) that add up to net sales.
+- **Days are India days.** `src/lib/ist.ts` (`istYmd`, `dayRange`, `parseDayRange`). In SQL compare UTC timestamps with
+  `utc(date)` and group with `istDay('o."paidAt"')`; never rely on the database's own timezone.
+- Queries: `src/server/reports/reports.ts` (sales by day/product/category, GST summary, refunds, stock valuation),
+  `dashboard.ts`, `csv.ts` (every report as CSV rows; the page renders the same rows). Reports and money on the dashboard
+  need `reports.view` (ADMIN only); export route `/api/admin/reports/<report>/export`.
+- Inventory: `src/server/inventory/inventory.ts` (list, `adjustStock` with reasons RESTOCK/DAMAGED/CORRECTION/TRANSFER,
+  `setCostPrice`, history) and `bulk.ts` (CSV preview + apply; rules in `src/lib/inventory/csv-rules.ts`). Removing stock
+  never goes below `reservedStock`; apply re-checks every row under `FOR UPDATE` locks (id order) and saves all or none.
+  Every change: increment + `StockMovement` (with `note`) + `logAudit` in one transaction, then `revalidateCatalog()`.
+- `ProductVariant.costPrice` (optional, paise) is for stock valuation only; never show it on the storefront.
+- Setting `inventory.lowStockThreshold` (Settings page, default 5): low = 1..threshold available, out = 0.
+
 ## Customer account
 
 - Pages under `src/app/(shop)/account/` (overview, orders, order detail, addresses, profile); guest tracking at

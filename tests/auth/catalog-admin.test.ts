@@ -169,6 +169,7 @@ describe('settings', () => {
     flatFee: '79',
     freeAbove: '',
     expiryMinutes: '45',
+    lowStockThreshold: '5',
     invoicePrefix: 'MCX',
   };
 

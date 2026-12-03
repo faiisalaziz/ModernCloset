@@ -6,6 +6,7 @@ import { z } from 'zod';
 import type { Prisma } from '@/generated/prisma/client';
 import { toCsv, type CsvCell } from '@/lib/csv';
 import { db } from '@/lib/db';
+import { findState } from '@/lib/india';
 import { can } from '@/lib/permissions';
 import { COURIER_PATTERN, ORDER_STATUSES, TRACKING_PATTERN, staffTransition, type OrderStatus } from '@/lib/orders/status';
 import { trackingLink } from '@/lib/shipping/couriers';
@@ -36,6 +37,10 @@ const day = z
 const listQuerySchema = z.object({
   q: z.string().trim().max(100).optional().catch(undefined),
   status: z.enum(ORDER_STATUSES).optional().catch(undefined),
+  /** paid = payment confirmed; unpaid; refunded = has a processed refund; failed = a payment attempt failed. */
+  payment: z.enum(['paid', 'unpaid', 'refunded', 'failed']).optional().catch(undefined),
+  /** A 6-digit pincode, or a state name. */
+  place: z.string().trim().max(60).optional().catch(undefined),
   from: day,
   to: day,
   sort: z.enum(ORDER_SORTS).catch('placedAt'),
@@ -52,9 +57,19 @@ export function parseOrderListQuery(raw: Record<string, string | string[] | unde
 /** Dates are days in India time: from = start of that day, to = end of that day. */
 const istStart = (d: string) => new Date(`${d}T00:00:00+05:30`);
 
-export function orderListWhere(q: Pick<OrderListQuery, 'q' | 'status' | 'from' | 'to'>): Prisma.OrderWhereInput {
+export function orderListWhere(q: Pick<OrderListQuery, 'q' | 'status' | 'from' | 'to' | 'payment' | 'place'>): Prisma.OrderWhereInput {
   const where: Prisma.OrderWhereInput = {};
+  const and: Prisma.OrderWhereInput[] = [];
   if (q.status) where.status = q.status;
+  if (q.payment === 'paid') where.paidAt = { not: null };
+  if (q.payment === 'unpaid') where.paidAt = null;
+  if (q.payment === 'refunded') and.push({ refunds: { some: { status: 'PROCESSED' } } });
+  if (q.payment === 'failed') and.push({ payments: { some: { status: 'FAILED' } } });
+  if (q.place) {
+    if (/^\d{6}$/.test(q.place)) and.push({ shippingAddress: { path: ['pincode'], equals: q.place } });
+    else and.push({ shippingAddress: { path: ['state'], equals: findState(q.place)?.name ?? q.place } });
+  }
+  if (and.length) where.AND = and;
   if (q.from || q.to) {
     where.placedAt = {
       ...(q.from ? { gte: istStart(q.from) } : {}),
@@ -163,7 +178,7 @@ export async function exportOrdersCsv(query: OrderListQuery, actor: Actor): Prom
     action: 'order.export',
     entity: 'Order',
     entityId: 'export',
-    after: { filters: { q: query.q ?? null, status: query.status ?? null, from: query.from ?? null, to: query.to ?? null }, rows: list.length, truncated },
+    after: { filters: { q: query.q ?? null, status: query.status ?? null, payment: query.payment ?? null, place: query.place ?? null, from: query.from ?? null, to: query.to ?? null }, rows: list.length, truncated },
   });
   return { csv: toCsv([header, ...rows]), rows: list.length, truncated };
 }

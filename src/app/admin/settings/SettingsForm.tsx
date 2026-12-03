@@ -90,6 +90,7 @@ export function SettingsForm({ initial, states }: { initial: SettingsFormValues;
         <h2 id="s-orders">Orders</h2>
         <div className={styles.grid2}>
           <TextField label="Unpaid orders expire after (minutes)" inputMode="numeric" required hint="Reserved stock is released then. 5 to 1440." {...text('expiryMinutes')} />
+          <TextField label="Low stock alert at (units available)" inputMode="numeric" required hint="Variants with this many or fewer available show as low stock. Default 5." {...text('lowStockThreshold')} />
         </div>
       </section>
 

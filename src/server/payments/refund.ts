@@ -63,7 +63,7 @@ export async function applyRefundStatus(refundId: string, status: RefundStatus) 
     const r = await tx.refund.findUniqueOrThrow({ where: { id: refundId }, include: { payment: true } });
     if (r.status === status) return;
     if (r.status === 'PROCESSED') return; // a processed refund never goes back
-    await tx.refund.update({ where: { id: r.id }, data: { status } });
+    await tx.refund.update({ where: { id: r.id }, data: { status, ...(status === 'PROCESSED' ? { processedAt: new Date() } : {}) } });
     if (status !== 'PROCESSED') return;
 
     const done = await tx.refund.aggregate({ where: { paymentId: r.paymentId, status: 'PROCESSED' }, _sum: { amount: true } });
