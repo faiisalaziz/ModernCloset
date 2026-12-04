@@ -14,6 +14,7 @@ export const PERMISSIONS = [
   'reviews.manage',
   'customers.view',
   'customers.export', // export customers' personal data
+  'customers.block', // block or unblock any account, staff included (ADMIN only)
   'coupons.manage',
   'settings.manage',
   'staff.manage',

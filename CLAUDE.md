@@ -89,6 +89,8 @@ any transition not listed there.
 
 ## Admin portal
 
+- Blocking accounts: Admin › Customers (`customers.block`, ADMIN) via `setAccountBlocked` (`src/server/admin/customers.ts`):
+  reason required and audited, bumps sessionVersion, never yourself or the last active admin.
 - Permissions: `src/lib/permissions.ts` (`can(user, permission)`). ADMIN has all; STAFF has
   products, categories, inventory, orders, returns, reviews, customers.view. Add new permissions
   there, never check `role === 'ADMIN'` directly.

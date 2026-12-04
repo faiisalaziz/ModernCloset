@@ -168,15 +168,11 @@ Don't capture by hand unless the order shows as PAID in Admin.
    2. Update the variable in Vercel → Redeploy.
    3. For `AUTH_SECRET`, rotating logs everyone out.
 2. **Admin account compromised:**
-   1. Block the account. There's no admin button for this yet, so use Prisma Studio:
-      ```
-      npm run env -- production npx prisma studio
-      ```
-      Open `User`, find the account and set **isBlocked** to true. That logs it out everywhere at once,
-      because every request re-checks it.
+   1. Admin › Customers → "Staff & admins" → **Block**, with a reason. It logs the account out everywhere at
+      once. Admins only; you can't block yourself or the last active admin.
    2. Check the Audit log for what it changed.
-   3. Have the owner reset their password (forgot-password). Then set isBlocked back to false, and review
-      the other staff accounts.
+   3. Have the owner reset their password (forgot-password). Then **Unblock**, and review the other staff
+      accounts.
 3. Note the time and what you did. If customer data may have been exposed, ask a lawyer about your
    duties under India's data protection law (DPDP Act).
 
