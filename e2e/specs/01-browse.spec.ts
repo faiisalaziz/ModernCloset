@@ -3,7 +3,7 @@ import { addToBag, expect, test } from '../support/test';
 test.describe('browsing @mobile', () => {
   test('browse the shop and filter by size', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('link', { name: 'Shop now' }).click();
+    await page.getByRole('banner').getByRole('link', { name: 'Shop now' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toContainText('shop');
     await expect(page.getByRole('link', { name: /E2E Crew Tee/ })).toBeVisible();
 

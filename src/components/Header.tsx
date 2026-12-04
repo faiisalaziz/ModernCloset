@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Puffer, jacketColors } from './Puffer';
+import { ShopNowButton } from './home/ShopNowButton';
 import type { HomeContent } from '@/server/content/content';
 
 const CYCLE_MS = 4200;
@@ -89,6 +90,7 @@ export function Hero({ content = null }: { content?: HomeContent['hero'] }) {
             Our philosophy
           </a>
         </div>
+        <ShopNowButton className="hero__shopnow" />
       </div>
 
       <div className="hero__stage" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>

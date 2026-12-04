@@ -41,6 +41,10 @@ export const PRODUCTS = [
       { size: 'L', stock: 200 },
     ],
   },
+  // Three bottoms, so the homepage shows the mixed strips and the PANTS strip (a strip needs ≥ 3 products).
+  { slug: 'e2e-slim-chino', name: 'E2E Slim Chino', category: 'bottoms', color: 'Navy', price: 179_900, mrp: 219_900, image: '/demo/tile-trousers.jpg', sizes: [{ size: '32', stock: 50 }] },
+  { slug: 'e2e-raw-denim', name: 'E2E Raw Denim', category: 'bottoms', color: 'Black', price: 249_900, mrp: 249_900, image: '/demo/rack-jeans.jpg', sizes: [{ size: '32', stock: 50 }] },
+  { slug: 'e2e-pleat-trouser', name: 'E2E Pleat Trouser', category: 'bottoms', color: 'Black', price: 229_900, mrp: 229_900, image: '/demo/tile-trousers.jpg', sizes: [{ size: '34', stock: 50 }] },
 ] as const;
 
 export const PINCODES = [

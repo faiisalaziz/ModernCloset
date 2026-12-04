@@ -353,6 +353,19 @@ img {
   margin-top: 32px;
   animation: fade 1s 5.6s both;
 }
+/* SHOP NOW under the hero buttons: out of the flow on wide screens, so the hero does not move. */
+.hero__shopnow {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 14px);
+  animation: fade 1s 5.8s both;
+}
+@media (max-width: 900px) {
+  .hero__shopnow {
+    position: static;
+    margin-top: 14px;
+  }
+}
 
 /* Jacket stage */
 .hero__stage {
