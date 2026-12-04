@@ -200,6 +200,33 @@ ready to pack and ship as usual. The customer gets an email at each step.
 Section 34 CGST Act, own number series, reported in GSTR-1) and how same-price exchanges should be treated. The data
 needed (taxable value and GST per returned item) is already stored.
 
+## Automated tests and CI
+
+| Command | What it runs | Needs |
+| --- | --- | --- |
+| `npm run test:unit` | pure logic, seconds | nothing |
+| `npm test` | unit + database tests | `TEST_DATABASE_URL` (a separate database) |
+| `npm run test:coverage` | the same, plus a coverage report of the money code in `coverage/` | same |
+| `npm run e2e` | end-to-end journeys in a real browser (desktop, plus phone size for the shopping path) | local Postgres (`npm run db:local`) and Chrome |
+| `npm run e2e:quick` | the same without rebuilding (after the first `npm run e2e`) | |
+| `npm run e2e:ui` | Playwright's visual runner, to watch or debug a journey | |
+
+How the end-to-end tests work:
+- They use their own database, `modern_closet_e2e`, on your local Postgres. It's created, wiped and filled
+  with test data every run (`e2e/setup/`). It refuses any database not named `*_e2e` on localhost.
+- **Razorpay and Cloudinary are faked** (`e2e/fakes/`): no network, no keys. The fake checkout window has
+  Pay / Fail / Close buttons, and the fake sends signed webhooks like Razorpay. Emails are written to
+  `.e2e/emails.jsonl` instead of being sent.
+- The app is built into `.next-e2e` with test settings, so your normal build isn't touched.
+- When a test fails: `npx playwright show-report` (screenshots, traces you can step through).
+
+**CI** (`.github/workflows/ci.yml`) runs on every push and pull request once the code is on GitHub:
+lint, typecheck, unit tests, database tests with coverage, build, then the end-to-end suite. Failures
+upload the Playwright report and traces as an artifact. It needs no secrets.
+
+What automation can't check (real phones, email apps, the Razorpay dashboard, invoices) is in
+[MANUAL-QA.md](MANUAL-QA.md).
+
 ## Speed and accessibility checks
 
 Lighthouse (mobile) on home, shop, a product, bag and checkout, against a local production build:

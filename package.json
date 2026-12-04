@@ -26,7 +26,11 @@
     "job:housekeeping": "tsx scripts/run-job.ts housekeeping",
     "job:send-emails": "tsx scripts/run-job.ts send-emails",
     "perf:audit": "tsx scripts/perf-audit.ts",
-    "env": "tsx scripts/with-env.ts"
+    "env": "tsx scripts/with-env.ts",
+    "e2e": "tsx e2e/setup/prepare.ts && playwright test",
+    "e2e:ui": "tsx e2e/setup/prepare.ts && playwright test --ui",
+    "e2e:quick": "tsx e2e/setup/prepare.ts --skip-build && playwright test",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",
@@ -44,10 +48,12 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "dotenv": "^18.0.10",
     "embedded-postgres": "^18.7.0-beta.19",
     "eslint": "^9.39.5",

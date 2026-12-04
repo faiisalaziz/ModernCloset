@@ -2,7 +2,15 @@
 // Secrets come from .env and are never logged or sent to the browser; only
 // NEXT_PUBLIC_RAZORPAY_KEY_ID (the public key id) is meant for the browser.
 
-const API = 'https://api.razorpay.com/v1';
+const REAL_API = 'https://api.razorpay.com/v1';
+
+/**
+ * Razorpay API address. RAZORPAY_API_URL points it at the end-to-end tests' fake Razorpay; it is ignored
+ * unless APP_ENV is unset (local/CI), and a deployed server refuses to start with it set (src/lib/env.ts).
+ */
+export function razorpayApiBase(env: Record<string, string | undefined> = process.env): string {
+  return env.RAZORPAY_API_URL && !env.APP_ENV ? env.RAZORPAY_API_URL.replace(/\/$/, '') : REAL_API;
+}
 const TIMEOUT_MS = 15_000;
 
 export type RazorpayConfig = { keyId: string; keySecret: string; webhookSecret: string };
@@ -89,7 +97,7 @@ async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Pr
   const { keyId, keySecret } = razorpayConfig();
   let res: Response;
   try {
-    res = await fetch(`${API}${path}`, {
+    res = await fetch(`${razorpayApiBase()}${path}`, {
       method,
       headers: {
         Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString('base64')}`,

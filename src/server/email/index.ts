@@ -18,6 +18,10 @@ export class ConsoleEmailService implements EmailService {
 
 /** Which provider the environment asks for: EMAIL_PROVIDER=resend needs RESEND_API_KEY and EMAIL_FROM. */
 export function emailServiceFromEnv(env: NodeJS.ProcessEnv = process.env): EmailService {
+  // End-to-end tests: write each email as a JSON line to a file the tests read. Never on deployed servers.
+  if (env.EMAIL_PROVIDER === 'capture' && env.EMAIL_CAPTURE_FILE && !env.APP_ENV) {
+    return new CaptureEmailService(env.EMAIL_CAPTURE_FILE);
+  }
   if ((env.EMAIL_PROVIDER ?? 'console') === 'resend') {
     if (!env.RESEND_API_KEY || !env.EMAIL_FROM) {
       console.error('[email] EMAIL_PROVIDER=resend but RESEND_API_KEY or EMAIL_FROM is missing.');
@@ -29,6 +33,17 @@ export function emailServiceFromEnv(env: NodeJS.ProcessEnv = process.env): Email
   // which anyone with log access could use). Fail instead, so the outbox retries and Admin › Emails shows it.
   if (env.NODE_ENV === 'production') return new NoProviderEmailService();
   return new ConsoleEmailService();
+}
+
+/** Test-only: appends {to, subject, text, html} per email to a file (one JSON object per line). */
+export class CaptureEmailService implements EmailService {
+  constructor(private file: string) {}
+  async send(message: EmailMessage) {
+    const { appendFile } = await import('node:fs/promises');
+    await appendFile(this.file, `${JSON.stringify({ to: message.to, subject: message.subject, text: message.text, html: message.html ?? null, at: new Date().toISOString() })}
+`);
+    return { id: `capture-${Date.now()}` };
+  }
 }
 
 /** Production with no working provider: refuses to send and logs only that it refused (no address, no body). */

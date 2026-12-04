@@ -51,6 +51,14 @@ function safeEqual(a: string, b: string) {
  * "modern-closet". Staging and production can share one Cloudinary account without mixing files, and
  * every upload check verifies the folder, so a staging upload can't be attached in production.
  */
+/**
+ * Cloudinary API address. CLOUDINARY_API_URL points it at the end-to-end tests' fake Cloudinary; ignored
+ * unless APP_ENV is unset, and refused by the startup check on deployed servers.
+ */
+export function cloudinaryApiBase(env: Record<string, string | undefined> = process.env): string {
+  return env.CLOUDINARY_API_URL && !env.APP_ENV ? env.CLOUDINARY_API_URL.replace(/\/$/, '') : 'https://api.cloudinary.com';
+}
+
 export function cloudinaryFolder(sub: string): string {
   const root = process.env.CLOUDINARY_FOLDER && /^[a-z0-9][a-z0-9-]{0,40}$/.test(process.env.CLOUDINARY_FOLDER) ? process.env.CLOUDINARY_FOLDER : 'modern-closet';
   return `${root}/${sub}`;
@@ -79,7 +87,7 @@ export class HttpCloudinaryService implements CloudinaryService {
       allowed_formats: ALLOWED_IMAGE_FORMATS.join(','), // Cloudinary refuses anything else
     };
     return {
-      uploadUrl: `https://api.cloudinary.com/v1_1/${this.cloudName}/image/upload`,
+      uploadUrl: `${cloudinaryApiBase()}/v1_1/${this.cloudName}/image/upload`,
       fields: {
         ...Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)])),
         api_key: this.apiKey,
@@ -96,7 +104,7 @@ export class HttpCloudinaryService implements CloudinaryService {
   async getAsset(publicId: string): Promise<CloudinaryAsset | null> {
     this.assertConfigured();
     const path = publicId.split('/').map(encodeURIComponent).join('/');
-    const res = await fetch(`https://api.cloudinary.com/v1_1/${this.cloudName}/resources/image/upload/${path}`, {
+    const res = await fetch(`${cloudinaryApiBase()}/v1_1/${this.cloudName}/resources/image/upload/${path}`, {
       headers: { Authorization: `Basic ${Buffer.from(`${this.apiKey}:${this.apiSecret}`).toString('base64')}` },
       cache: 'no-store',
     });
@@ -123,7 +131,7 @@ export class HttpCloudinaryService implements CloudinaryService {
       api_key: this.apiKey,
       signature: cloudinarySignature(params, this.apiSecret),
     });
-    const res = await fetch(`https://api.cloudinary.com/v1_1/${this.cloudName}/image/destroy`, { method: 'POST', body });
+    const res = await fetch(`${cloudinaryApiBase()}/v1_1/${this.cloudName}/image/destroy`, { method: 'POST', body });
     const json = (await res.json().catch(() => ({}))) as { result?: string };
     // "not found" is fine: it's already gone.
     if (!res.ok || (json.result !== 'ok' && json.result !== 'not found')) {

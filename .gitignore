@@ -12,3 +12,8 @@ src/generated
 next-env.d.ts
 *.tsbuildinfo
 .perf
+.next-e2e
+.e2e
+playwright-report
+test-results
+coverage

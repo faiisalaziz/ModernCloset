@@ -62,6 +62,11 @@ export function envProblems(env: Env = process.env): string[] {
   need('RESEND_API_KEY', 'Resend API key');
   need('EMAIL_FROM', 'sender, e.g. "Modern Closet <orders@moderncloset.in>"');
 
+  // End-to-end test hooks must never reach a deployed server.
+  for (const name of ['RAZORPAY_API_URL', 'CLOUDINARY_API_URL', 'EMAIL_CAPTURE_FILE']) {
+    if (present(env[name])) problems.push(`${name} is for automated tests only: remove it.`);
+  }
+
   // Environment rules
   if (stage === 'staging' && !present(env.STAGING_PASSWORD)) problems.push('STAGING_PASSWORD is missing (staging must be password protected).');
   if (stage === 'staging' && present(env.STAGING_PASSWORD) && env.STAGING_PASSWORD!.length < 12) problems.push('STAGING_PASSWORD is too short (12+ characters).');

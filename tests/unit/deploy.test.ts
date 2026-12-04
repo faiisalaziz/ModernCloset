@@ -147,3 +147,21 @@ describe('seed', () => {
     expect(seed).not.toMatch(/\.(product|productVariant|order|user)\.(create|upsert|createMany)/);
   });
 });
+
+describe('end-to-end test hooks never reach a deployed server', () => {
+  it('fake API addresses are ignored when APP_ENV is set, and refused by the startup check', async () => {
+    const { razorpayApiBase } = await import('../../src/server/payments/razorpay');
+    const { cloudinaryApiBase } = await import('../../src/server/cloudinary');
+    expect(razorpayApiBase({ RAZORPAY_API_URL: 'http://localhost:4010/v1' })).toBe('http://localhost:4010/v1');
+    expect(razorpayApiBase({ RAZORPAY_API_URL: 'http://localhost:4010/v1', APP_ENV: 'production' })).toBe('https://api.razorpay.com/v1');
+    expect(cloudinaryApiBase({ CLOUDINARY_API_URL: 'http://localhost:4010', APP_ENV: 'staging' })).toBe('https://api.cloudinary.com');
+    const text = envProblems({ ...good, RAZORPAY_API_URL: 'http://x', CLOUDINARY_API_URL: 'http://y', EMAIL_CAPTURE_FILE: 'f' }).join('\n');
+    for (const name of ['RAZORPAY_API_URL', 'CLOUDINARY_API_URL', 'EMAIL_CAPTURE_FILE']) expect(text).toContain(name);
+  });
+
+  it('captured emails only without APP_ENV', async () => {
+    const { emailServiceFromEnv, CaptureEmailService } = await import('../../src/server/email');
+    expect(emailServiceFromEnv({ EMAIL_PROVIDER: 'capture', EMAIL_CAPTURE_FILE: 'x.jsonl' } as never)).toBeInstanceOf(CaptureEmailService);
+    expect(emailServiceFromEnv({ EMAIL_PROVIDER: 'capture', EMAIL_CAPTURE_FILE: 'x.jsonl', APP_ENV: 'production', NODE_ENV: 'production' } as never)).not.toBeInstanceOf(CaptureEmailService);
+  });
+});

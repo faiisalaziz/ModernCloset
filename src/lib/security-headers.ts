@@ -16,9 +16,14 @@
 
 /** `https`: the site is served over HTTPS (APP_URL). Only then is upgrade-insecure-requests sent: on a plain-HTTP
  * local production build it would send the browser to https://localhost and break every asset. */
-export type HeaderOptions = { production: boolean; https?: boolean };
+export type HeaderOptions = {
+  production: boolean;
+  https?: boolean;
+  /** End-to-end tests only: the fake Cloudinary the browser uploads to (never set on deployed servers). */
+  testUploadOrigin?: string;
+};
 
-export function contentSecurityPolicy({ production, https = production }: HeaderOptions): string {
+export function contentSecurityPolicy({ production, https = production, testUploadOrigin }: HeaderOptions): string {
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
     // Development needs eval for React's debugging and Fast Refresh.
@@ -31,6 +36,7 @@ export function contentSecurityPolicy({ production, https = production }: Header
       'https://api.cloudinary.com',
       'https://api.razorpay.com',
       'https://lumberjack.razorpay.com',
+      ...(testUploadOrigin ? [testUploadOrigin] : []),
       ...(production ? [] : ['ws:', 'wss:']), // dev server hot reload
     ],
     'frame-src': ['https://api.razorpay.com', 'https://checkout.razorpay.com'],

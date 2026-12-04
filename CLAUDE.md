@@ -106,7 +106,11 @@ any transition not listed there.
 
 ## Tests
 
-- `npm test` runs everything; `npm run test:unit` needs no database.
+- `npm test` runs everything; `npm run test:unit` needs no database. `npm run test:coverage` for the money code.
+- End-to-end: `npm run e2e` (Playwright, `e2e/`). Own database `modern_closet_e2e` (reset + `e2e/setup/fixtures.ts` each run),
+  fake Razorpay/Cloudinary (`e2e/fakes/`) via `RAZORPAY_API_URL` / `CLOUDINARY_API_URL`, emails captured with
+  `EMAIL_PROVIDER=capture`. These hooks only work with APP_ENV unset; deployed servers refuse to start with them.
+  New journeys go in `e2e/specs/` (tag `@mobile` to also run at phone size). CI: `.github/workflows/ci.yml`.
 - Database tests run only against `TEST_DATABASE_URL` (a separate Neon branch), never the dev
   database. Migrations are applied to it automatically before the tests run.
 

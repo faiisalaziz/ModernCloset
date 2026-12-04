@@ -10,6 +10,14 @@ export default defineConfig({
     environment: 'node',
     testTimeout: 30_000,
     hookTimeout: 120_000,
+    // npm run test:coverage → coverage of the money code (cart, checkout, payments, refunds, coupons, orders).
+    coverage: {
+      provider: 'v8',
+      include: ['src/server/cart/**', 'src/server/checkout/**', 'src/server/payments/**', 'src/server/coupons/**', 'src/lib/coupons/**', 'src/server/orders/**', 'src/lib/orders/**', 'src/server/returns/**', 'src/lib/returns/**', 'src/lib/money.ts', 'src/server/tax/**'],
+      exclude: ['**/*.tsx'],
+      reporter: ['text-summary', 'text', 'json-summary', 'html'],
+      reportsDirectory: 'coverage',
+    },
     projects: [
       // Pure logic, no database.
       { resolve: { alias }, test: { name: 'unit', include: ['tests/unit/**/*.test.ts'] } },
