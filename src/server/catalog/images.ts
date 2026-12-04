@@ -5,14 +5,14 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { imageProblem } from '@/lib/catalog/image-rules';
 import { logAudit } from '@/server/audit';
-import { getCloudinary, type SignedUpload } from '@/server/cloudinary';
+import { cloudinaryFolder, getCloudinary, type SignedUpload } from '@/server/cloudinary';
 import type { Actor } from './products';
 import { destroyUnusedAssets } from './products';
 import { revalidateCatalog } from './revalidate';
 
 export type ImageResult<T = object> = ({ ok: true } & T) | { ok: false; message: string };
 
-export const productFolder = (productId: string) => `modern-closet/products/${productId}`;
+export const productFolder = (productId: string) => cloudinaryFolder(`products/${productId}`);
 
 export async function requestUpload(productId: string): Promise<ImageResult<{ upload: SignedUpload }>> {
   const cloudinary = getCloudinary();

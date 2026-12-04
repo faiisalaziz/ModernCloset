@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { indexingAllowed } from './src/lib/seo';
 import { securityHeaders } from './src/lib/security-headers';
 
 const nextConfig: NextConfig = {
@@ -16,6 +17,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders({ production: process.env.NODE_ENV === 'production', https: (process.env.APP_URL ?? '').startsWith('https://') }) },
+      // Staging, previews and local builds: tell search engines to stay away, on every response.
+      ...(indexingAllowed() ? [] : [{ source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }]),
       // Demo photos in /public: cache for a day, then revalidate in the background.
       { source: '/demo/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }] },
     ];

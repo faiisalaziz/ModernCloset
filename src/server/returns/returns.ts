@@ -10,7 +10,7 @@ import { RETURNABLE_ORDER_STATUSES, isFinalSale, remainingToReturn, returnDeadli
 import type { OrderStatus } from '@/lib/orders/status';
 import { siteUrl } from '@/lib/site';
 import { logAudit } from '@/server/audit';
-import { getCloudinary, type SignedUpload } from '@/server/cloudinary';
+import { cloudinaryFolder, getCloudinary, type SignedUpload } from '@/server/cloudinary';
 import { kickEmails, queueAdminAlert, queueEmail } from '@/server/email/outbox';
 import { tokenMatches } from '@/server/orders/access';
 import { ORDER_NUMBER_PATTERN } from '@/server/orders/number';
@@ -25,7 +25,7 @@ type Client = Tx | typeof db;
 export type ReturnViewer = { userId: string | null; token: string | null };
 
 export const MAX_RETURN_PHOTOS = 3;
-export const returnPhotoFolder = (orderId: string) => `modern-closet/returns/${orderId}`;
+export const returnPhotoFolder = (orderId: string) => cloudinaryFolder(`returns/${orderId}`);
 
 const yearFmt = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', year: 'numeric' });
 

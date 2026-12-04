@@ -197,10 +197,11 @@ any transition not listed there.
   `releasePendingOrder` (`src/server/orders/release.ts`).
 - Unpaid orders expire after `orders.expiryMinutes` (see Background jobs).
 
-## Payments (Razorpay, TEST MODE ONLY)
+## Payments (Razorpay; test mode except on production with PAYMENTS_MODE=live)
 
 - Env: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` (server only) and
-  `NEXT_PUBLIC_RAZORPAY_KEY_ID` (= key id, the only one in the browser). `razorpayConfig()` refuses `rzp_live_` keys.
+  `NEXT_PUBLIC_RAZORPAY_KEY_ID` (= key id, the only one in the browser). `razorpayConfig()` accepts `rzp_live_` keys only when
+  `livePaymentsAllowed()` (PAYMENTS_MODE=live AND APP_ENV=production AND a production build); everywhere else test keys only.
   Never log secrets; store payments only through `safePayment()` (no card/bank/UPI details).
 - Code in `src/server/payments/`: `razorpay.ts` (fetch wrapper, `setGateway()` for tests), `signature.ts`
   (timing-safe HMAC hex), `create.ts`, `verify.ts`, `webhook.ts`, `confirm.ts`, `mark-paid.ts`, `refund.ts`,
@@ -426,6 +427,17 @@ any transition not listed there.
 - Touch targets ≥ 44 px under `@media (pointer: coarse)`; errors linked with `aria-describedby`; sold-out options use
   `aria-disabled` (still focusable), not `disabled`.
 - `/cart` and `/checkout` render the bag on the server with `peekCart` (read-only; no merge, no cookie changes).
+
+## Deployment (see DEPLOY.md, RUNBOOK.md, GO-LIVE-CHECKLIST.md)
+
+- Environments: local / staging / production (`APP_ENV`), separate Vercel projects and Neon projects (Singapore;
+  functions `sin1` in vercel.json). `src/lib/env.ts` + `src/instrumentation.ts`: a deployed server refuses to start
+  with missing/unsafe variables. Add new required variables there, in `.env.example` and in DEPLOY.md §4.
+- Staging password: `src/lib/staging-gate.ts` via `src/proxy.ts` (exempt: webhooks, cron, `/api/health`).
+- Uploads go under `cloudinaryFolder()` (`CLOUDINARY_FOLDER`), never a hard-coded folder.
+- Sentry is server-only (`src/lib/sentry.ts` scrubs personal data). Don't add the browser SDK without measuring.
+- Migrations/seed/admin on staging or production only through `npm run env -- <staging|production> …`.
+  Migrations must be additive (expand, then contract in a later release) so Instant Rollback stays safe.
 
 ## How we work
 

@@ -214,6 +214,11 @@ PERF_LABEL=after PERF_RUNS=1 npm run perf:audit
 Set `ALLOW_INDEXING=true` for both commands if you want SEO scored as on the live site (local builds are
 noindex on purpose). Open a saved report at https://googlechrome.github.io/lighthouse/viewer/.
 
+## Deploying
+
+See [DEPLOY.md](DEPLOY.md) (hosting, environments, every variable, migrations, DNS, backups, rollback),
+[RUNBOOK.md](RUNBOOK.md) (when something breaks) and [GO-LIVE-CHECKLIST.md](GO-LIVE-CHECKLIST.md).
+
 ## Security
 
 See [SECURITY.md](SECURITY.md): how the shop is protected, the December 2026 audit findings, and the

@@ -9,14 +9,26 @@ export type RazorpayConfig = { keyId: string; keySecret: string; webhookSecret: 
 
 export class PaymentConfigError extends Error {}
 
-/** Reads and checks the Razorpay settings. Refuses live keys: this integration is test mode only. */
+/**
+ * True only when live payments are deliberately switched on for the real shop: PAYMENTS_MODE=live AND
+ * APP_ENV=production AND a production build. Staging, previews and laptops can never take real money.
+ */
+export function livePaymentsAllowed(env: Record<string, string | undefined> = process.env): boolean {
+  return env.PAYMENTS_MODE === 'live' && env.APP_ENV === 'production' && env.NODE_ENV === 'production';
+}
+
+/** Reads and checks the Razorpay settings. Test keys always; live keys only when livePaymentsAllowed(). */
 export function razorpayConfig(): RazorpayConfig {
   const keyId = process.env.RAZORPAY_KEY_ID ?? '';
   const keySecret = process.env.RAZORPAY_KEY_SECRET ?? '';
   const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET ?? '';
   const publicKeyId = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? '';
   if (!keyId || !keySecret) throw new PaymentConfigError('Razorpay is not configured (RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET).');
-  if (!keyId.startsWith('rzp_test_')) throw new PaymentConfigError('Only Razorpay TEST keys (rzp_test_…) are allowed for now.');
+  const live = livePaymentsAllowed();
+  if (live && !keyId.startsWith('rzp_live_')) throw new PaymentConfigError('PAYMENTS_MODE=live needs live Razorpay keys (rzp_live_…).');
+  if (!live && !keyId.startsWith('rzp_test_')) {
+    throw new PaymentConfigError('Live Razorpay keys are only allowed with PAYMENTS_MODE=live on production (APP_ENV=production). Use test keys (rzp_test_…) here.');
+  }
   if (publicKeyId && publicKeyId !== keyId) throw new PaymentConfigError('NEXT_PUBLIC_RAZORPAY_KEY_ID must equal RAZORPAY_KEY_ID.');
   return { keyId, keySecret, webhookSecret };
 }

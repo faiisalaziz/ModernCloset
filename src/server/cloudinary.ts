@@ -46,6 +46,16 @@ function safeEqual(a: string, b: string) {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
+/**
+ * Top folder for this environment's uploads: CLOUDINARY_FOLDER (e.g. "modern-closet-staging"), default
+ * "modern-closet". Staging and production can share one Cloudinary account without mixing files, and
+ * every upload check verifies the folder, so a staging upload can't be attached in production.
+ */
+export function cloudinaryFolder(sub: string): string {
+  const root = process.env.CLOUDINARY_FOLDER && /^[a-z0-9][a-z0-9-]{0,40}$/.test(process.env.CLOUDINARY_FOLDER) ? process.env.CLOUDINARY_FOLDER : 'modern-closet';
+  return `${root}/${sub}`;
+}
+
 export class HttpCloudinaryService implements CloudinaryService {
   constructor(
     private readonly cloudName = process.env.CLOUDINARY_CLOUD_NAME ?? '',

@@ -8,7 +8,7 @@ import { imageProblem } from '@/lib/catalog/image-rules';
 import { issuesToErrors } from '@/lib/catalog/validation';
 import { SLUG_PATTERN, uniqueSlug } from '@/lib/slug';
 import { logAudit } from '@/server/audit';
-import { getCloudinary, type SignedUpload } from '@/server/cloudinary';
+import { cloudinaryFolder, getCloudinary, type SignedUpload } from '@/server/cloudinary';
 import { revalidateCatalog } from './revalidate';
 
 type Actor = { id: string };
@@ -161,7 +161,7 @@ export async function reorderCategories(parentId: string | null, orderedIds: str
 
 // ───────── Image ─────────
 
-export const categoryFolder = (id: string) => `modern-closet/categories/${id}`;
+export const categoryFolder = (id: string) => cloudinaryFolder(`categories/${id}`);
 
 export async function requestCategoryUpload(id: string): Promise<Result<{ upload: SignedUpload }>> {
   const cloudinary = getCloudinary();

@@ -25,13 +25,15 @@
     "job:reconcile": "tsx scripts/run-job.ts reconcile",
     "job:housekeeping": "tsx scripts/run-job.ts housekeeping",
     "job:send-emails": "tsx scripts/run-job.ts send-emails",
-    "perf:audit": "tsx scripts/perf-audit.ts"
+    "perf:audit": "tsx scripts/perf-audit.ts",
+    "env": "tsx scripts/with-env.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@react-email/components": "1.0.12",
+    "@sentry/nextjs": "^11.23.0",
     "next": "^16.5.0",
     "next-auth": "^5.0.0-beta.32",
     "pdf-lib": "^1.17.1",

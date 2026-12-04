@@ -4,14 +4,14 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { imageProblem } from '@/lib/catalog/image-rules';
 import { guardAction, isDenied } from '@/server/admin/guard';
-import { getCloudinary } from '@/server/cloudinary';
+import { cloudinaryFolder, getCloudinary } from '@/server/cloudinary';
 import { deleteContent, saveContent, type ContentKind } from '@/server/content/content';
 
 export type ContentState = { ok?: boolean; message?: string; errors?: Record<string, string>; at?: number };
 
 const kindSchema = z.enum(['announcement', 'hero', 'collection']);
 const idSchema = z.string().trim().min(1).max(40);
-const FOLDER = 'modern-closet/content';
+const folder = () => cloudinaryFolder('content');
 
 function read(kind: ContentKind, fd: FormData) {
   const get = (k: string) => (typeof fd.get(k) === 'string' ? (fd.get(k) as string) : '');
@@ -51,7 +51,7 @@ export async function requestContentUploadAction() {
   if (isDenied(user)) return user;
   const c = getCloudinary();
   if (!c.configured()) return { ok: false as const, message: 'Uploads need Cloudinary (see README). You can pick a built-in photo instead.' };
-  return { ok: true as const, upload: c.signUpload(FOLDER) };
+  return { ok: true as const, upload: c.signUpload(folder()) };
 }
 
 /** Checks an upload with Cloudinary (signature, folder, JPG/PNG/WebP, ≤ 5 MB) before the form may use it. */
@@ -61,7 +61,7 @@ export async function verifyContentUploadAction(raw: { publicId: string; version
   const p = z.strictObject({ publicId: z.string().min(1).max(300), version: z.union([z.string(), z.number()]), signature: z.string().min(1).max(100) }).safeParse(raw);
   if (!p.success) return { ok: false as const, message: 'Upload details are missing.' };
   const c = getCloudinary();
-  if (!c.verifyUploadSignature(p.data.publicId, p.data.version, p.data.signature) || !p.data.publicId.startsWith(`${FOLDER}/`)) return { ok: false as const, message: 'That upload could not be verified.' };
+  if (!c.verifyUploadSignature(p.data.publicId, p.data.version, p.data.signature) || !p.data.publicId.startsWith(`${folder()}/`)) return { ok: false as const, message: 'That upload could not be verified.' };
   const asset = await c.getAsset(p.data.publicId);
   const problem = asset ? imageProblem(asset) : 'The uploaded image could not be found.';
   if (problem || !asset) {
