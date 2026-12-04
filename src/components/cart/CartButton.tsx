@@ -3,11 +3,14 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
+import { useModalPanel } from '@/lib/a11y/use-modal-panel';
 import { cartStore, useCart } from '@/lib/cart/store';
 import { CartBanner, CartError, CartLines, CartSummary, EmptyCart } from './CartParts';
 import styles from './cart.module.css';
 
 /** Header bag icon with a live count; opens the slide-out cart. */
+const closeCart = () => cartStore.close();
+
 export function CartButton() {
   const { cart, drawerOpen, busy, error, notice, loading } = useCart();
   const pathname = usePathname();
@@ -25,20 +28,7 @@ export function CartButton() {
     cartStore.close();
   }, [pathname]);
 
-  useEffect(() => {
-    if (!drawerOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && cartStore.close();
-    document.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    panel.current?.querySelector<HTMLElement>('button')?.focus();
-    const back = opener.current;
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-      back?.focus();
-    };
-  }, [drawerOpen]);
+  useModalPanel({ open: drawerOpen, onClose: closeCart, panel, opener });
 
   const onCartPage = pathname === '/cart';
 
@@ -65,7 +55,7 @@ export function CartButton() {
       </button>
 
       <button type="button" className={styles.backdrop} data-open={drawerOpen} aria-hidden="true" tabIndex={-1} onClick={() => cartStore.close()} />
-      <aside ref={panel} id="cart-drawer" className={styles.drawer} data-open={drawerOpen} aria-label="Your bag" aria-hidden={!drawerOpen} role="dialog" aria-modal="true">
+      <aside ref={panel} id="cart-drawer" className={styles.drawer} data-open={drawerOpen} aria-label="Your bag" inert={!drawerOpen} role="dialog" aria-modal="true">
         <div className={styles.drawerHead}>
           <h2>Your bag</h2>
           <button type="button" className={styles.close} onClick={() => cartStore.close()} aria-label="Close bag">

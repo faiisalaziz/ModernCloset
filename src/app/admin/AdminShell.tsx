@@ -85,7 +85,7 @@ export function AdminShell({ user, items, logout, children }: Props) {
             {logout}
           </div>
         </header>
-        <main className={styles.content} id="admin-main">
+        <main className={styles.content} id="main">
           {children}
         </main>
       </div>

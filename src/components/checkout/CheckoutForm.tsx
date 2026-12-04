@@ -209,9 +209,14 @@ export function CheckoutForm({ user, savedAddresses, states }: Props) {
                 readOnly={!!user}
                 onChange={(e) => setEmail(e.target.value)}
                 aria-invalid={!!fieldError('contact.email')}
+                aria-describedby={fieldError('contact.email') ? 'c-email-err' : undefined}
                 required
               />
-              {fieldError('contact.email') && <p className={styles.err}>{fieldError('contact.email')}</p>}
+              {fieldError('contact.email') && (
+                <p id="c-email-err" className={styles.err}>
+                  {fieldError('contact.email')}
+                </p>
+              )}
               {!user && (
                 <p className={styles.hint}>
                   Checking out as a guest. <Link href="/login?callbackUrl=/checkout">Log in</Link> to use saved addresses.
@@ -230,9 +235,14 @@ export function CheckoutForm({ user, savedAddresses, states }: Props) {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 aria-invalid={!!fieldError('contact.phone')}
+                aria-describedby={fieldError('contact.phone') ? 'c-phone-err' : undefined}
                 required
               />
-              {fieldError('contact.phone') && <p className={styles.err}>{fieldError('contact.phone')}</p>}
+              {fieldError('contact.phone') && (
+                <p id="c-phone-err" className={styles.err}>
+                  {fieldError('contact.phone')}
+                </p>
+              )}
             </div>
           </div>
         </section>
@@ -264,15 +274,15 @@ export function CheckoutForm({ user, savedAddresses, states }: Props) {
 
           {!saved && (
             <div className={styles.grid2}>
-              <Field id="a-name" label="Full name" value={addr.fullName} onChange={set('fullName')} error={fieldError('address.fullName')} autoComplete="name" />
-              <Field id="a-phone" label="Phone" value={addr.phone} onChange={set('phone')} error={fieldError('address.phone')} autoComplete="tel" type="tel" />
-              <Field id="a-line1" label="House no., building, street" value={addr.line1} onChange={set('line1')} error={fieldError('address.line1')} autoComplete="address-line1" full />
-              <Field id="a-line2" label="Area, locality (optional)" value={addr.line2} onChange={set('line2')} error={fieldError('address.line2')} autoComplete="address-line2" required={false} />
+              <Field id="a-name" label="Full name" value={addr.fullName} onChange={set('fullName')} error={fieldError('address.fullName')} autoComplete="shipping name" />
+              <Field id="a-phone" label="Phone" value={addr.phone} onChange={set('phone')} error={fieldError('address.phone')} autoComplete="shipping tel" type="tel" />
+              <Field id="a-line1" label="House no., building, street" value={addr.line1} onChange={set('line1')} error={fieldError('address.line1')} autoComplete="shipping address-line1" full />
+              <Field id="a-line2" label="Area, locality (optional)" value={addr.line2} onChange={set('line2')} error={fieldError('address.line2')} autoComplete="shipping address-line2" required={false} />
               <Field id="a-landmark" label="Landmark (optional)" value={addr.landmark} onChange={set('landmark')} error={fieldError('address.landmark')} required={false} />
-              <Field id="a-city" label="City" value={addr.city} onChange={set('city')} error={fieldError('address.city')} autoComplete="address-level2" />
+              <Field id="a-city" label="City" value={addr.city} onChange={set('city')} error={fieldError('address.city')} autoComplete="shipping address-level2" />
               <div className={styles.field}>
                 <label htmlFor="a-state">State</label>
-                <select id="a-state" className={styles.select} value={addr.state} onChange={set('state')} aria-invalid={!!fieldError('address.state') || quoteError?.code === 'STATE_MISMATCH'} required autoComplete="address-level1">
+                <select id="a-state" className={styles.select} value={addr.state} onChange={set('state')} aria-invalid={!!fieldError('address.state') || quoteError?.code === 'STATE_MISMATCH'} required autoComplete="shipping address-level1">
                   <option value="">Choose…</option>
                   {states.map((s) => (
                     <option key={s} value={s}>
@@ -288,7 +298,7 @@ export function CheckoutForm({ user, savedAddresses, states }: Props) {
                   id="a-pin"
                   className={styles.input}
                   inputMode="numeric"
-                  autoComplete="postal-code"
+                  autoComplete="shipping postal-code"
                   maxLength={6}
                   value={addr.pincode}
                   onChange={set('pincode')}
@@ -506,8 +516,12 @@ function Field({
   return (
     <div className={`${styles.field} ${full ? styles.full : ''}`}>
       <label htmlFor={id}>{label}</label>
-      <input id={id} className={styles.input} type={type} value={value} onChange={onChange} aria-invalid={!!error} required={required} autoComplete={autoComplete} />
-      {error && <p className={styles.err}>{error}</p>}
+      <input id={id} className={styles.input} type={type} value={value} onChange={onChange} aria-invalid={!!error} aria-describedby={error ? `${id}-err` : undefined} required={required} autoComplete={autoComplete} />
+      {error && (
+        <p id={`${id}-err`} className={styles.err}>
+          {error}
+        </p>
+      )}
     </div>
   );
 }

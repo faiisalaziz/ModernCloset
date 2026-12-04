@@ -107,7 +107,7 @@ export function ShopListing({
               <ul className={styles.grid}>
                 {products.map((p, i) => (
                   <li key={p.id}>
-                    <ProductCard product={p} priority={i < 4} />
+                    <ProductCard product={p} priority={i < 4} headingLevel={2} />
                   </li>
                 ))}
               </ul>

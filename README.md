@@ -200,6 +200,20 @@ ready to pack and ship as usual. The customer gets an email at each step.
 Section 34 CGST Act, own number series, reported in GSTR-1) and how same-price exchanges should be treated. The data
 needed (taxable value and GST per returned item) is already stored.
 
+## Speed and accessibility checks
+
+Lighthouse (mobile) on home, shop, a product, bag and checkout, against a local production build:
+
+```
+npm run build
+npm run start -- --port 3100
+npm run perf:audit                      # 3 runs per page, median; reports in .perf/latest/
+PERF_LABEL=after PERF_RUNS=1 npm run perf:audit
+```
+
+Set `ALLOW_INDEXING=true` for both commands if you want SEO scored as on the live site (local builds are
+noindex on purpose). Open a saved report at https://googlechrome.github.io/lighthouse/viewer/.
+
 ## Security
 
 See [SECURITY.md](SECURITY.md): how the shop is protected, the December 2026 audit findings, and the

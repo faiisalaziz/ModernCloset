@@ -499,7 +499,7 @@
 
 @media (max-width: 900px) {
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
   /* Filters button and sort menu share one row. */
@@ -676,4 +676,27 @@
   margin: 10px auto 0;
   font-size: 13px;
   color: var(--mute);
+}
+
+/* Touch screens: 44 px tap targets (desktop unchanged). */
+@media (pointer: coarse) {
+  .searchToggle {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .select {
+    min-height: 44px;
+  }
+  .crumbs a {
+    position: relative;
+  }
+  .crumbs a::after {
+    content: '';
+    position: absolute;
+    inset: -14px -4px;
+  }
+  .catList a {
+    display: block;
+    padding-block: 12px;
+  }
 }

@@ -28,7 +28,7 @@ live shop. We aim to reply within 2 working days.
 | CSRF | Server actions: Next.js checks Origin. JSON APIs: same-origin check plus JSON-only bodies. Auth.js has its own CSRF token. A test checks every state-changing API route. | `src/server/cart/http.ts` |
 | Uploads | Signed Cloudinary uploads (folder + formats fixed by our signature); before saving, the server re-checks Cloudinary's signature, the folder, format and ≤ 5 MB with Cloudinary's API, and deletes anything that fails | `src/server/catalog/images.ts`, `src/server/returns/returns.ts` |
 | Rate limits | Postgres-backed (works across servers): login, sign-up, reset, cart, checkout, payment, tracking, pincode, contact, newsletter, search suggestions, recently viewed. The client IP comes from headers the platform sets, never the visitor-controlled first `x-forwarded-for` entry. | `src/server/auth/rate-limit.ts` |
-| Headers | CSP (allowlist: self, Razorpay, Cloudinary, Google sign-in), `frame-ancestors 'none'` + `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP, HSTS (production) | `src/lib/security-headers.ts` |
+| Headers | CSP (allowlist: self, Razorpay, Cloudinary, Google sign-in), `frame-ancestors 'none'` + `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS (production) | `src/lib/security-headers.ts` |
 | Secrets | Only in `.env` (ignored by git, as are `.env.*`); only `NEXT_PUBLIC_RAZORPAY_KEY_ID` reaches the browser (a test enforces it); email props with one-time links encrypted at rest and wiped after sending; secret-looking fields redacted in the audit log and stored webhooks | `.gitignore`, `src/server/email/secret-props.ts`, `src/server/audit.ts` |
 | Logging | No passwords, tokens, card or UPI data in logs; in production, emails are never printed to the log | `src/server/email/index.ts` |
 | Audit | Every admin change (and data exports) in the audit log, in the same transaction as the change | `src/server/audit.ts` |
@@ -62,7 +62,8 @@ weakness that needs other conditions; **Low** = hardening.
 | 9 | Next.js 16.4.6 → 16.5.0 (minor) | Low | **Updated** |
 | 10 | Cloudinary signed-upload parameters can't cap file size; a signature (valid 1 hour, only given to staff or the order's owner) could upload extra files to its folder | Low | **Accepted**: the server re-checks size/format/folder and deletes anything that fails; orphaned uploads are cleaned up when found |
 | 11 | Same-origin check lets requests with no `Origin` and no `Sec-Fetch-Site` through (non-browser clients) | Low | **Accepted**: CSRF needs a browser, and browsers send one of them; JSON-only bodies also block form posts |
-| 12 | Git history | None found | Scanned all commits: only fake test keys (`rzp_test_…0001`) and placeholders |
+| 12 | Cross-Origin-Opener-Policy (added in the audit) stops Lighthouse/PageSpeed from measuring the site (Chrome swaps process mid-load: NO_NAVSTART) | Low | **Removed** in the performance work: external links use `noopener`, and Razorpay needs popups anyway |
+| 13 | Git history | None found | Scanned all commits: only fake test keys (`rzp_test_…0001`) and placeholders |
 
 Nothing High was found. Reviewed with no issues: password storage, reset/verify tokens, session
 revocation, Google sign-in linking (verified emails only), admin guards (all pages, actions and routes),

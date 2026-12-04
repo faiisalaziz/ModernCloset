@@ -1,7 +1,8 @@
 'use client';
 
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useMediaQuery, useModalPanel } from '@/lib/a11y/use-modal-panel';
 import styles from './shop.module.css';
 
 /**
@@ -23,22 +24,10 @@ export function FilterDrawer({ count, children }: { count: number; children: Rea
     setOpen(false);
   }
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('keydown', onKey);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    panel.current?.querySelector<HTMLElement>('button')?.focus();
-    const button = opener.current;
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = previous;
-      button?.focus();
-    };
-  }, [open]);
+  const close = useCallback(() => setOpen(false), []);
+  useModalPanel({ open, onClose: close, panel, opener });
+  // Below 900px the filters are an off-screen drawer: unreachable until opened.
+  const isDrawer = useMediaQuery('(max-width: 900px)');
 
   const label = `Filters${count > 0 ? ` (${count})` : ''}`;
   return (
@@ -54,7 +43,7 @@ export function FilterDrawer({ count, children }: { count: number; children: Rea
         {label}
       </button>
       <button type="button" className={styles.backdrop} data-open={open} aria-label="Close filters" tabIndex={-1} onClick={() => setOpen(false)} />
-      <aside ref={panel} id="shop-filters" className={styles.aside} data-open={open} aria-label="Filters">
+      <aside ref={panel} id="shop-filters" className={styles.aside} data-open={open} aria-label="Filters" inert={isDrawer && !open} role={isDrawer ? 'dialog' : undefined} aria-modal={isDrawer ? true : undefined}>
         <div className={styles.drawerHead}>
           <span>{label}</span>
           <button type="button" className={styles.closeButton} onClick={() => setOpen(false)} aria-label="Close filters">

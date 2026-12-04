@@ -6,11 +6,17 @@ import { db } from '@/lib/db';
 import { INDIAN_STATES } from '@/lib/india';
 import { getCurrentUser } from '@/server/auth/session';
 import { sessionIsBlocked } from '@/server/checkout/http';
+import { cookies } from 'next/headers';
+import { peekCart } from '@/server/cart/cart';
+import { CART_COOKIE, readCartToken } from '@/server/cart/cookie';
 
 export const metadata: Metadata = { title: 'Checkout', robots: { index: false, follow: false } };
 
 export default async function CheckoutPage() {
-  const [user, blocked] = await Promise.all([getCurrentUser(), sessionIsBlocked()]);
+  const [user, blocked, jar] = await Promise.all([getCurrentUser(), sessionIsBlocked(), cookies()]);
+  // Known-empty bag: say so straight away instead of drawing the form and swapping it out (layout shift).
+  const bag = await peekCart({ userId: user?.id ?? null, token: readCartToken(jar.get(CART_COOKIE)?.value) });
+  const empty = bag !== null && bag.lines.length === 0;
   const addresses = user ? await db.address.findMany({ where: { userId: user.id }, orderBy: [{ isDefault: 'desc' }, { updatedAt: 'desc' }], take: 10 }) : [];
 
   return (
@@ -20,7 +26,14 @@ export default async function CheckoutPage() {
       </h1>
       <p className={styles.lede}>Contact, address, review. Payment is the next step.</p>
 
-      {blocked ? (
+      {empty ? (
+        <div className={styles.warn} style={{ marginTop: 24 }}>
+          <b>Your bag is empty.</b>
+          <Link href="/shop" className="btn btn--solid" style={{ justifySelf: 'start' }}>
+            Start shopping
+          </Link>
+        </div>
+      ) : blocked ? (
         <div className={styles.alert} role="alert" style={{ marginTop: 24 }}>
           <span>This account can’t place orders. Please contact us if you think this is a mistake.</span>
         </div>

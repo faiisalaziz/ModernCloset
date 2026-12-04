@@ -24,7 +24,8 @@
     "job:expire-orders": "tsx scripts/run-job.ts expire-orders",
     "job:reconcile": "tsx scripts/run-job.ts reconcile",
     "job:housekeeping": "tsx scripts/run-job.ts housekeeping",
-    "job:send-emails": "tsx scripts/run-job.ts send-emails"
+    "job:send-emails": "tsx scripts/run-job.ts send-emails",
+    "perf:audit": "tsx scripts/perf-audit.ts"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",
@@ -49,6 +50,7 @@
     "embedded-postgres": "^18.7.0-beta.19",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.0",
+    "lighthouse": "^13.7.0",
     "prisma": "^7.10.1",
     "tsx": "^4.23.15",
     "typescript": "~5.9",

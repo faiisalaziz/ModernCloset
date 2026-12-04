@@ -173,6 +173,27 @@ img {
   outline: 3px solid currentColor;
   outline-offset: 3px;
 }
+/* Every keyboard-focusable thing shows where focus is (components may style their own; :where keeps this weakest). */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+/* "Skip to content": first thing Tab reaches; hidden until focused. */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 1000;
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bone);
+  font: 600 14px var(--sans);
+  transform: translateY(-160%);
+}
+.skip-link:focus {
+  transform: none;
+}
 
 /* ---------- Nav ---------- */
 .nav {
@@ -616,6 +637,7 @@ img {
 }
 .rack__photo {
   width: 100%;
+  height: auto;
   aspect-ratio: 3 / 4;
   margin-top: -4px;
   object-fit: cover;
@@ -781,7 +803,7 @@ img {
   font-weight: 600;
   letter-spacing: 0.1em;
 }
-.feature h4 {
+.feature h3 {
   margin: 0 0 10px;
   font-family: var(--serif);
   font-size: 30px;
@@ -1032,6 +1054,17 @@ img {
   .intro { display: none !important; }
 }
 
+/* ---------- Rendering cost ----------
+   Below-the-fold blocks skip layout and paint until they come near the screen (big win on phones; the
+   footer's giant "MC." alone costs a quarter of a second of layout). Anchors, find-in-page and screen
+   readers still see the content. contain-intrinsic-size keeps the scrollbar from jumping. */
+.section,
+.features,
+.footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
+}
+
 /* ---------- Announcement bar (Admin › Homepage; only shown when one is live) ---------- */
 .announce {
   background: var(--ink);
@@ -1045,4 +1078,61 @@ img {
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* ---------- Touch screens: every tap target at least 44 × 44 px ----------
+   Only on coarse pointers (phones, tablets), so the desktop layout is untouched. Small isolated controls
+   get an invisible larger hit area (::after) instead of growing visibly. */
+@media (pointer: coarse) {
+  .nav__logo {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .nav__icon,
+  .nav__actions .btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .nav__links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .hero__swatches button,
+  .rack__label {
+    position: relative;
+  }
+  .hero__swatches button::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
+  .rack__label::after {
+    content: '';
+    position: absolute;
+    inset: -12px -6px;
+  }
+  .footer__cols ul {
+    gap: 0;
+  }
+  .footer__cols a,
+  .footer__row a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* ---------- Offline notice (src/components/OfflineBanner.tsx) ---------- */
+.offline-banner {
+  position: sticky;
+  top: 0;
+  z-index: 70;
+  padding: 10px var(--gutter);
+  background: var(--ink);
+  color: var(--bone);
+  font: 600 13px/1.4 var(--sans);
+  text-align: center;
 }

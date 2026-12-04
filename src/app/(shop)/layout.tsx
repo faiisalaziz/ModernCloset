@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Nav } from '@/components/Header';
-import { Footer } from '@/components/Sections';
+import { Nav } from '@/components/Nav';
+import { Footer } from '@/components/Footer';
 import { AnnouncementBar } from '@/components/AnnouncementBar';
 import { getHomeContent } from '@/server/content/content';
 

@@ -30,7 +30,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           <Puffer />
         </div>
       </aside>
-      <main className={styles.panel}>
+      <main className={styles.panel} id="main">
         <div className={styles.card}>{children}</div>
       </main>
     </div>

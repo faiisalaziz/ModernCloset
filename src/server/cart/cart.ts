@@ -262,6 +262,18 @@ export async function getCart(owner0: CartOwner): Promise<CartResult> {
   return { ok: true, cart: await viewOf(cartId, rules), cookie };
 }
 
+/**
+ * The cart for a page render (/cart), so the bag shows without waiting for the browser to fetch it.
+ * Same view and prices as getCart, but no cookie changes, no guest-cart merge and no keep-alive write:
+ * when a merge is pending (logged in AND a guest cookie) it returns null and the browser's own
+ * GET /api/cart does the merge as before.
+ */
+export async function peekCart(owner: CartOwner): Promise<CartView | null> {
+  if (owner.userId && owner.token) return null;
+  const rules = await loadRules();
+  return viewOf(await findCartId(db, owner), rules);
+}
+
 export async function addItem(owner: CartOwner, raw: unknown): Promise<CartResult> {
   const input = addItemSchema.safeParse(raw);
   if (!input.success) return { ok: false, status: 400, error: input.error.issues[0]!.message, cookie: {} };

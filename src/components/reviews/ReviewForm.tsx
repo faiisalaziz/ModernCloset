@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { submitReviewAction } from '@/app/(shop)/product/[slug]/review-actions';
-import { FIT_OPTIONS, type Fit } from '@/lib/reviews/rules';
+import { FIT_OPTIONS, type Fit } from '@/lib/reviews/fit';
 import s from './reviews.module.css';
 
 type Mine = { rating: number; title: string | null; body: string | null; fit: Fit | null; status: 'PENDING' | 'APPROVED' | 'HIDDEN' } | null;

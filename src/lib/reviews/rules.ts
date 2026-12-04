@@ -1,12 +1,8 @@
 // Review form rules and the numbers shown on the shop (pure: used by the browser and the server).
 import { z } from 'zod';
 
-export const FIT_OPTIONS = [
-  { value: 'RUNS_SMALL', label: 'Runs small' },
-  { value: 'TRUE_TO_SIZE', label: 'True to size' },
-  { value: 'RUNS_LARGE', label: 'Runs large' },
-] as const;
-export type Fit = (typeof FIT_OPTIONS)[number]['value'];
+import { FIT_OPTIONS, type Fit } from './fit';
+export { FIT_OPTIONS, type Fit };
 
 const optional = (max: number, label: string) =>
   z

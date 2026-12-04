@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { newsletterAction, type NewsletterState } from '@/app/actions/public';
-import { HONEYPOT_FIELD } from '@/lib/contact/rules';
+import { HONEYPOT_FIELD } from '@/lib/contact/constants';
 
 // Sign-ups are stored with the consent wording (NEWSLETTER_CONSENT). Nothing is emailed yet.
 export function Newsletter() {

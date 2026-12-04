@@ -6,7 +6,7 @@ import { ConfirmDialog } from '@/components/admin/ConfirmDialog';
 import { Button, SelectField, TextField } from '@/components/admin/Fields';
 import { useToast } from '@/components/admin/Toast';
 import { useUnsavedChanges } from '@/components/admin/useUnsavedChanges';
-import { cmToInches, type SizeGuideTable } from '@/lib/catalog/size-guide';
+import { cmToInches, type SizeGuideTable } from '@/lib/catalog/size-units';
 import styles from '../manage.module.css';
 import { deleteSizeGuideAction, saveSizeGuideAction } from './actions';
 

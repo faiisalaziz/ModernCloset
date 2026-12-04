@@ -343,7 +343,7 @@ a.card:hover {
 
 @media (max-width: 900px) {
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .nav {
     position: static;
@@ -354,7 +354,7 @@ a.card:hover {
 }
 @media (max-width: 560px) {
   .grid2 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .section {
     padding: 18px 16px;

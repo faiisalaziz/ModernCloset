@@ -413,6 +413,20 @@ any transition not listed there.
 - `clientIp()` never uses the first `x-forwarded-for` entry. Production email never prints messages to the log.
 - Dependencies: `effect` is pinned via `overrides` (Prisma CLI advisory). Tell the user before major upgrades.
 
+## Performance and accessibility
+
+- Measure with `npm run perf:audit` against a production build (port 3100); never judge speed in `next dev`.
+- Shop pages must not import from `Sections.tsx` or `Header.tsx` (landing-only client code): use `Nav.tsx`
+  and `Footer.tsx`. Browser components must not import Zod modules: put shared constants in small files
+  (`lib/contact/constants.ts`, `lib/reviews/fit.ts`, `lib/catalog/size-units.ts`).
+- Images: `next/image` (or `ProductImage`) with `sizes`; only the first visible image gets `priority`.
+- Below-the-fold landing blocks use `content-visibility: auto`. No `Cross-Origin-Opener-Policy` header (breaks
+  Lighthouse/PageSpeed). Every animation uses transform/opacity only.
+- Slide-out panels use `useModalPanel` (`src/lib/a11y/`): inert when closed, Tab trapped, Escape, focus return.
+- Touch targets ≥ 44 px under `@media (pointer: coarse)`; errors linked with `aria-describedby`; sold-out options use
+  `aria-disabled` (still focusable), not `disabled`.
+- `/cart` and `/checkout` render the bag on the server with `peekCart` (read-only; no merge, no cookie changes).
+
 ## How we work
 
 - **One feature at a time.** Finish, test and get approval before starting the next.

@@ -27,6 +27,8 @@ describe('security headers', () => {
     expect(directive(prod, 'default-src')).toBe("default-src 'self'");
     expect(prod).not.toMatch(/(^|\s)\*(\s|;|$)/); // no wildcard origins
     expect(prod).toContain('upgrade-insecure-requests');
+    // A plain-HTTP local production build must not send the browser to https://localhost.
+    expect(contentSecurityPolicy({ production: true, https: false })).not.toContain('upgrade-insecure-requests');
   });
 
   it('allows Razorpay Checkout and Cloudinary uploads, and eval only in development', () => {
@@ -43,7 +45,9 @@ describe('security headers', () => {
     const names = (p: boolean) => securityHeaders({ production: p }).map((h) => h.key);
     expect(names(true)).toContain('Strict-Transport-Security');
     expect(names(false)).not.toContain('Strict-Transport-Security');
-    for (const h of ['Content-Security-Policy', 'X-Frame-Options', 'X-Content-Type-Options', 'Referrer-Policy', 'Permissions-Policy', 'Cross-Origin-Opener-Policy']) expect(names(false)).toContain(h);
+    // COOP breaks Lighthouse/PageSpeed traces (Chrome swaps process mid-load), so it's deliberately not sent.
+    expect(names(true)).not.toContain('Cross-Origin-Opener-Policy');
+    for (const h of ['Content-Security-Policy', 'X-Frame-Options', 'X-Content-Type-Options', 'Referrer-Policy', 'Permissions-Policy']) expect(names(false)).toContain(h);
   });
 });
 

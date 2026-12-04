@@ -17,11 +17,11 @@ export function TrackForm() {
         <div className={styles.grid2}>
           <div className={styles.field}>
             <label htmlFor="t-order">Order number</label>
-            <input id="t-order" name="orderNumber" className={styles.input} placeholder="WEB-2026-000123" defaultValue={typed?.orderNumber} required maxLength={20} autoComplete="off" aria-invalid={fieldErr === 'orderNumber'} />
+            <input id="t-order" name="orderNumber" className={styles.input} placeholder="WEB-2026-000123" defaultValue={typed?.orderNumber} required maxLength={20} autoComplete="off" aria-invalid={fieldErr === 'orderNumber'} aria-describedby={fieldErr === 'orderNumber' ? 't-error' : undefined} />
           </div>
           <div className={styles.field}>
             <label htmlFor="t-contact">Email or phone used for the order</label>
-            <input id="t-contact" name="contact" className={styles.input} defaultValue={typed?.contact} required maxLength={254} autoComplete="email" aria-invalid={fieldErr === 'contact'} />
+            <input id="t-contact" name="contact" className={styles.input} defaultValue={typed?.contact} required maxLength={254} autoComplete="email" aria-invalid={fieldErr === 'contact'} aria-describedby={fieldErr === 'contact' ? 't-error' : undefined} />
           </div>
         </div>
         <div className={styles.actions}>
@@ -30,7 +30,7 @@ export function TrackForm() {
           </button>
         </div>
         {state && !state.ok && (
-          <p className={styles.err} role="alert">
+          <p id="t-error" className={styles.err} role="alert">
             {state.message}
           </p>
         )}

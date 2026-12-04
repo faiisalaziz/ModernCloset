@@ -6,9 +6,19 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // argon2 is a native module: load it from node_modules at runtime instead of bundling it.
   serverExternalPackages: ['@node-rs/argon2'],
+  images: {
+    // Smallest files first (AVIF, then WebP); optimised copies are cached for 30 days (sources never
+    // change under the same URL: uploads get new Cloudinary ids, bundled photos are content-hashed).
+    formats: ['image/avif', 'image/webp'],
+    minimumCacheTTL: 30 * 24 * 60 * 60,
+  },
   // CSP, framing, HSTS and friends on every response (see src/lib/security-headers.ts).
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders({ production: process.env.NODE_ENV === 'production' }) }];
+    return [
+      { source: '/:path*', headers: securityHeaders({ production: process.env.NODE_ENV === 'production', https: (process.env.APP_URL ?? '').startsWith('https://') }) },
+      // Demo photos in /public: cache for a day, then revalidate in the background.
+      { source: '/demo/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }] },
+    ];
   },
 };
 

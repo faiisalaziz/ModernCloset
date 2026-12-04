@@ -149,6 +149,8 @@
   position: sticky;
   top: 96px;
   display: grid;
+  /* Let the summary shrink to the box on narrow phones. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   padding: 22px;
   border: 1.5px solid var(--ink);
@@ -319,7 +321,7 @@
 
 @media (max-width: 900px) {
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .aside {
     position: static;
@@ -327,7 +329,7 @@
 }
 @media (max-width: 560px) {
   .grid2 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .step {
     padding: 18px 16px;

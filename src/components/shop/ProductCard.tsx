@@ -13,10 +13,14 @@ const MAX_DOTS = 5;
 export function ProductCard({
   product,
   priority = false,
+  headingLevel = 3,
 }: {
   product: ProductCardData;
   priority?: boolean;
+  /** 2 when the cards sit right under the page's h1 (shop, search, wishlist); 3 under a section h2. */
+  headingLevel?: 2 | 3;
 }) {
+  const Heading = headingLevel === 2 ? 'h2' : 'h3';
   const [cover, second] = product.images;
   const off = discountPercent(product.mrp, product.price);
   const extraColors = product.colors.length - MAX_DOTS;
@@ -74,7 +78,7 @@ export function ProductCard({
           )}
         </div>
         <div className={styles.info}>
-          <h3 className={styles.name}>{product.name}</h3>
+          <Heading className={styles.name}>{product.name}</Heading>
           {product.ratingCount > 0 && (
             <Stars
               average={product.ratingAverage}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { cmToInches, type SizeGuideTable } from '@/lib/catalog/size-guide';
+import { cmToInches, type SizeGuideTable } from '@/lib/catalog/size-units';
 import styles from './product.module.css';
 
 /** "Size guide" button and its modal: the measurement table in cm or inches, plus how to measure. */

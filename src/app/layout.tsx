@@ -4,6 +4,7 @@ import { Bodoni_Moda, Inter } from 'next/font/google';
 import '../styles.css';
 import { indexingAllowed } from '@/lib/seo';
 import { siteUrl } from '@/lib/site';
+import { OfflineBanner } from '@/components/OfflineBanner';
 
 const bodoni = Bodoni_Moda({ subsets: ['latin'], axes: ['opsz'], variable: '--font-bodoni', display: 'swap' });
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
@@ -24,7 +25,13 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en-IN" className={`${bodoni.variable} ${inter.variable}`}>
-      <body>{children}</body>
+      <body>
+        <a className="skip-link" href="#main">
+          Skip to content
+        </a>
+        <OfflineBanner />
+        {children}
+      </body>
     </html>
   );
 }

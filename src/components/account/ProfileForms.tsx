@@ -25,13 +25,21 @@ export function ProfileForm({ name, phone, email }: { name: string; phone: strin
       <div className={styles.grid2}>
         <div className={styles.field}>
           <label htmlFor="p-name">Name</label>
-          <input id="p-name" name="name" className={styles.input} defaultValue={v.name} required maxLength={80} autoComplete="name" aria-invalid={!!state.fields?.name} />
-          {state.fields?.name && <p className={styles.err}>{state.fields.name}</p>}
+          <input id="p-name" name="name" className={styles.input} defaultValue={v.name} required maxLength={80} autoComplete="name" aria-invalid={!!state.fields?.name} aria-describedby={!!state.fields?.name ? 'p-name-err' : undefined} />
+          {state.fields?.name && (
+            <p id="p-name-err" className={styles.err}>
+              {state.fields.name}
+            </p>
+          )}
         </div>
         <div className={styles.field}>
           <label htmlFor="p-phone">Mobile number</label>
-          <input id="p-phone" name="phone" type="tel" className={styles.input} defaultValue={v.phone} maxLength={20} autoComplete="tel" aria-invalid={!!state.fields?.phone} />
-          {state.fields?.phone && <p className={styles.err}>{state.fields.phone}</p>}
+          <input id="p-phone" name="phone" type="tel" className={styles.input} defaultValue={v.phone} maxLength={20} autoComplete="tel" aria-invalid={!!state.fields?.phone} aria-describedby={!!state.fields?.phone ? 'p-phone-err' : undefined} />
+          {state.fields?.phone && (
+            <p id="p-phone-err" className={styles.err}>
+              {state.fields.phone}
+            </p>
+          )}
         </div>
         <div className={`${styles.field} ${styles.full}`}>
           <label htmlFor="p-email">Email</label>
@@ -72,18 +80,30 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
       <div className={styles.grid2}>
         <div className={`${styles.field} ${styles.full}`}>
           <label htmlFor="pw-cur">Current password</label>
-          <input id="pw-cur" name="currentPassword" type="password" className={styles.input} required autoComplete="current-password" aria-invalid={!!f.currentPassword} />
-          {f.currentPassword && <p className={styles.err}>{f.currentPassword}</p>}
+          <input id="pw-cur" name="currentPassword" type="password" className={styles.input} required autoComplete="current-password" aria-invalid={!!f.currentPassword} aria-describedby={!!f.currentPassword ? 'pw-cur-err' : undefined} />
+          {f.currentPassword && (
+            <p id="pw-cur-err" className={styles.err}>
+              {f.currentPassword}
+            </p>
+          )}
         </div>
         <div className={styles.field}>
           <label htmlFor="pw-new">New password</label>
-          <input id="pw-new" name="newPassword" type="password" className={styles.input} required minLength={10} autoComplete="new-password" aria-invalid={!!f.newPassword} />
-          {f.newPassword && <p className={styles.err}>{f.newPassword}</p>}
+          <input id="pw-new" name="newPassword" type="password" className={styles.input} required minLength={10} autoComplete="new-password" aria-invalid={!!f.newPassword} aria-describedby={!!f.newPassword ? 'pw-new-err' : undefined} />
+          {f.newPassword && (
+            <p id="pw-new-err" className={styles.err}>
+              {f.newPassword}
+            </p>
+          )}
         </div>
         <div className={styles.field}>
           <label htmlFor="pw-confirm">Repeat new password</label>
-          <input id="pw-confirm" name="confirmPassword" type="password" className={styles.input} required autoComplete="new-password" aria-invalid={!!f.confirmPassword} />
-          {f.confirmPassword && <p className={styles.err}>{f.confirmPassword}</p>}
+          <input id="pw-confirm" name="confirmPassword" type="password" className={styles.input} required autoComplete="new-password" aria-invalid={!!f.confirmPassword} aria-describedby={!!f.confirmPassword ? 'pw-confirm-err' : undefined} />
+          {f.confirmPassword && (
+            <p id="pw-confirm-err" className={styles.err}>
+              {f.confirmPassword}
+            </p>
+          )}
         </div>
       </div>
       <p className={styles.hint}>Changing your password logs you out on every device, this one too.</p>

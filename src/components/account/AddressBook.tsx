@@ -31,8 +31,13 @@ function AddressForm({ initial, states, onDone }: { initial: BookAddress | null;
         required={!opts.optional}
         maxLength={name === 'pincode' ? 6 : 120}
         aria-invalid={!!err(name)}
+        aria-describedby={err(name) ? `a-${name}-err` : undefined}
       />
-      {err(name) && <p className={styles.err}>{err(name)}</p>}
+      {err(name) && (
+        <p id={`a-${name}-err`} className={styles.err}>
+          {err(name)}
+        </p>
+      )}
     </div>
   );
 
@@ -51,7 +56,7 @@ function AddressForm({ initial, states, onDone }: { initial: BookAddress | null;
         {field('city', 'City', { auto: 'address-level2' })}
         <div className={styles.field}>
           <label htmlFor="a-state">State</label>
-          <select id="a-state" name="state" className={styles.input} defaultValue={v.state} required aria-invalid={!!err('state')}>
+          <select id="a-state" name="state" className={styles.input} defaultValue={v.state} required aria-invalid={!!err('state')} aria-describedby={err('state') ? 'a-state-err' : undefined}>
             <option value="">Choose…</option>
             {states.map((s) => (
               <option key={s} value={s}>
@@ -59,7 +64,11 @@ function AddressForm({ initial, states, onDone }: { initial: BookAddress | null;
               </option>
             ))}
           </select>
-          {err('state') && <p className={styles.err}>{err('state')}</p>}
+          {err('state') && (
+            <p id="a-state-err" className={styles.err}>
+              {err('state')}
+            </p>
+          )}
         </div>
         {field('pincode', 'Pincode', { auto: 'postal-code', inputMode: 'numeric' })}
       </div>

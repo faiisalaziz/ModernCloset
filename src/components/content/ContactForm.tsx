@@ -3,7 +3,7 @@
 import { useActionState } from 'react';
 import { contactAction, type ContactState } from '@/app/actions/public';
 import account from '@/components/account/account.module.css';
-import { CONTACT_TOPICS, HONEYPOT_FIELD } from '@/lib/contact/rules';
+import { CONTACT_TOPICS, HONEYPOT_FIELD } from '@/lib/contact/constants';
 import styles from './content.module.css';
 
 export function ContactForm({ name = '', email = '' }: { name?: string; email?: string }) {

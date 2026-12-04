@@ -29,7 +29,7 @@ export default async function WishlistPage() {
           <ul className={shop.grid} style={{ listStyle: 'none', padding: 0 }}>
             {cards.map((p) => (
               <li key={p.id}>
-                <ProductCard product={p} />
+                <ProductCard product={p} headingLevel={2} />
               </li>
             ))}
           </ul>

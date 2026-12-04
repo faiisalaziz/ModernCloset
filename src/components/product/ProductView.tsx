@@ -10,7 +10,7 @@ import {
   type PublicColor,
   type PublicVariant,
 } from '@/lib/catalog/availability';
-import type { SizeGuideTable } from '@/lib/catalog/size-guide';
+import type { SizeGuideTable } from '@/lib/catalog/size-units';
 import { useRouter } from 'next/navigation';
 import { cartStore } from '@/lib/cart/store';
 import { discountPercent, formatINR } from '@/lib/money';
@@ -215,9 +215,10 @@ export function ProductView({ productId, name, tags, images, colors, sizes, vari
                 type="button"
                 className={styles.size}
                 aria-pressed={o.size === size && o.available}
-                disabled={!o.available}
+                // Not "disabled": sold-out sizes stay reachable by keyboard and are read out as sold out.
+                aria-disabled={!o.available || undefined}
                 aria-label={o.available ? `Size ${o.size}${o.label ? `, ${o.label.toLowerCase()}` : ''}` : `Size ${o.size}, ${o.variant ? 'sold out' : 'not available in this colour'}`}
-                onClick={() => pickSize(o.size)}
+                onClick={() => o.available && pickSize(o.size)}
               >
                 {o.size}
               </button>
@@ -286,7 +287,7 @@ export function ProductView({ productId, name, tags, images, colors, sizes, vari
         {children}
       </div>
 
-      <div className={styles.stickyBar} data-show={showSticky && !comingSoon} aria-hidden={!showSticky || comingSoon}>
+      <div className={styles.stickyBar} data-show={showSticky && !comingSoon} inert={!showSticky || comingSoon}>
         <div className={styles.stickyInfo}>
           <b>{name}</b>
           {price && formatINR(price.price)}
@@ -295,7 +296,6 @@ export function ProductView({ productId, name, tags, images, colors, sizes, vari
         <button
           type="button"
           className="btn btn--solid"
-          tabIndex={showSticky ? 0 : -1}
           aria-disabled={disabledLook}
           disabled={colorSoldOut}
           onClick={() => void add(false)}

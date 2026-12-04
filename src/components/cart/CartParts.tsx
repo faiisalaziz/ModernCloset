@@ -233,7 +233,7 @@ export function CartError({ error }: { error: string | null }) {
 export function EmptyCart({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className={styles.empty}>
-      <h3>Your bag is empty</h3>
+      <h2>Your bag is empty</h2>
       <p>Find something you’ll wear on repeat.</p>
       <Link className="btn btn--solid" href="/shop" onClick={onNavigate}>
         Start shopping

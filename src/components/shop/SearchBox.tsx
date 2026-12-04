@@ -58,6 +58,7 @@ export function SearchBox() {
       setLoading(true);
       try {
         const res = await fetch(`/api/search/suggest?q=${encodeURIComponent(term)}`, { signal: controller.signal });
+        if (!res.ok) return; // rate-limited or server trouble: keep the last list rather than claim "no results"
         const data = (await res.json()) as { suggestions?: Suggestion[] };
         setItems(data.suggestions ?? []);
         setActive(-1);

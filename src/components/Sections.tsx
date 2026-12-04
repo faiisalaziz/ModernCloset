@@ -1,11 +1,8 @@
-/* eslint-disable @next/next/no-img-element -- photos keep the landing page's plain <img> styling */
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
-import type { StaticImageData } from 'next/image';
+import Image, { type StaticImageData } from 'next/image';
+import { ProductImage } from './shop/ProductImage';
 import { Puffer } from './Puffer';
-import { INFO_PAGES, type InfoPage } from '@/lib/content/pages';
-import { getSettings } from '@/server/settings';
-import { loadShopCategories } from '@/server/shop/visibility';
 // Real clothing photography (Unsplash licence), bundled so the site works offline.
 import rackBomber from '../assets/photos/rack-bomber.jpg';
 import rackShirt from '../assets/photos/rack-shirt.jpg';
@@ -69,7 +66,7 @@ export function Rack() {
             <div className="rack__item" key={item.label}>
               <div className="rack__hang" style={{ '--k': k } as CSSProperties}>
                 <Hook />
-                <img className="rack__photo" src={item.src.src} alt={item.alt} loading="lazy" />
+                <Image className="rack__photo" src={item.src} alt={item.alt} sizes="(max-width: 760px) 45vw, 20vw" />
               </div>
               <Link className="rack__label" href={item.href}>
                 {item.label}
@@ -86,7 +83,7 @@ export function Rack() {
 // Outerwear shows the hero puffer in the live site colour.
 type Tile = { n: string; title: string; tone: string; href: string } & (
   | { puffer: true }
-  | { puffer?: false; src: StaticImageData; alt: string }
+  | { puffer?: false; src: StaticImageData | string; alt: string }
 );
 
 const collection: Tile[] = [
@@ -102,9 +99,11 @@ type CmsTile = { id: string; title: string; linkUrl: string; imageUrl: string | 
 function fromCms(tiles: CmsTile[]): Tile[] {
   return tiles.map((t, i) => {
     const base = { n: String(i + 1).padStart(2, '0'), title: t.title, tone: t.tone.toLowerCase(), href: t.linkUrl };
-    return t.usePuffer || !t.imageUrl ? { ...base, puffer: true as const } : { ...base, src: { src: t.imageUrl } as StaticImageData, alt: t.imageAlt ?? t.title };
+    return t.usePuffer || !t.imageUrl ? { ...base, puffer: true as const } : { ...base, src: t.imageUrl, alt: t.imageAlt ?? t.title };
   });
 }
+
+const TILE_SIZES = '(max-width: 760px) 92vw, (max-width: 1100px) 46vw, 24vw';
 
 export function Collection({ tiles = [] }: { tiles?: CmsTile[] }) {
   const shown = tiles.length ? fromCms(tiles) : collection;
@@ -116,7 +115,13 @@ export function Collection({ tiles = [] }: { tiles?: CmsTile[] }) {
           <Link key={c.n} className={`tile tile--${c.tone}`} href={c.href}>
             <span className="tile__num">{c.n}</span>
             <div className="tile__media">
-              {c.puffer ? <Puffer /> : <img src={c.src.src} alt={c.alt} loading="lazy" />}
+              {c.puffer ? (
+                <Puffer />
+              ) : typeof c.src === 'string' ? (
+                <ProductImage src={c.src} alt={c.alt} sizes={TILE_SIZES} />
+              ) : (
+                <Image src={c.src} alt={c.alt} sizes={TILE_SIZES} />
+              )}
             </div>
             <div>
               <h3>{c.title}</h3>
@@ -162,90 +167,11 @@ export function Features() {
         {features.map((f, i) => (
           <div className="feature" key={f.title}>
             <span>{String(i + 1).padStart(2, '0')}</span>
-            <h4>{f.title}</h4>
+            <h3>{f.title}</h3>
             <p>{f.body}</p>
           </div>
         ))}
       </div>
     </section>
-  );
-}
-
-/** Site footer: link columns (shop, help, company, legal), seller details, then the original big "MC." row. */
-export async function Footer() {
-  const [s, categories] = await Promise.all([getSettings(), loadShopCategories().catch(() => [])]);
-  const top = categories.filter((c) => c.parentId === null).slice(0, 6);
-  const pages = (g: InfoPage['group']) => INFO_PAGES.filter((p) => p.group === g);
-  const ig = s['social.instagram'];
-  return (
-    <footer className="footer">
-      <nav className="footer__cols" aria-label="Footer">
-        <div>
-          <h2>Shop</h2>
-          <ul>
-            <li>
-              <Link href="/shop">All products</Link>
-            </li>
-            {top.map((c) => (
-              <li key={c.id}>
-                <Link href={`/shop/${c.slug}`}>{c.name}</Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div>
-          <h2>Help</h2>
-          <ul>
-            <li>
-              <Link href="/track">Track an order</Link>
-            </li>
-            {pages('help').map((p) => (
-              <li key={p.href}>
-                <Link href={p.href}>{p.title}</Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div>
-          <h2>Company</h2>
-          <ul>
-            {pages('company').map((p) => (
-              <li key={p.href}>
-                <Link href={p.href}>{p.title}</Link>
-              </li>
-            ))}
-            {ig && (
-              <li>
-                <a href={`https://www.instagram.com/${ig}/`} target="_blank" rel="noopener noreferrer">
-                  Instagram · @{ig}
-                </a>
-              </li>
-            )}
-          </ul>
-        </div>
-        <div>
-          <h2>Legal</h2>
-          <ul>
-            {pages('legal').map((p) => (
-              <li key={p.href}>
-                <Link href={p.href}>{p.title}</Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </nav>
-      <p className="footer__big" aria-hidden="true">
-        MC.
-      </p>
-      <div className="footer__row">
-        <span>
-          © 2026 {s['business.name']}
-          {s['business.gstin'] ? ` · GSTIN ${s['business.gstin']}` : ''}
-        </span>
-        {s['business.address'] && <span className="footer__addr">{s['business.address'].replace(/\s*\n\s*/g, ', ')}</span>}
-        <span>Photos: Unsplash</span>
-        <Link href="/#top">Back to top ↑</Link>
-      </div>
-    </footer>
   );
 }

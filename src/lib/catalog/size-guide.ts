@@ -1,8 +1,9 @@
 // Size guide tables. Stored as { columns, rows } with measurements in centimetres.
 // The first column holds the size label (S, M, 32…); other cells are numbers or ranges ("96-100").
 import { z } from 'zod';
+import type { SizeGuideTable } from './size-units';
+export { cmToInches, type SizeGuideTable } from './size-units';
 
-export type SizeGuideTable = { columns: string[]; rows: string[][] };
 
 export const DEFAULT_SIZE_GUIDE: SizeGuideTable = {
   columns: ['Size', 'Chest', 'Length', 'Shoulder'],
@@ -42,18 +43,6 @@ export const sizeGuideTableSchema = z
     const labels = t.rows.map((r) => (r[0] ?? '').toUpperCase()).filter(Boolean);
     if (new Set(labels).size !== labels.length) ctx.addIssue({ code: 'custom', path: ['rows'], message: 'Each size can appear only once.' });
   });
-
-const toInches = (cm: string) => {
-  const n = Number(cm) / 2.54;
-  return (Math.round(n * 10) / 10).toString();
-};
-
-/** "96" → "37.8", "96-100" → "37.8–39.4"; anything else is returned unchanged. */
-export function cmToInches(cell: string): string {
-  const m = cell.trim().match(/^(\d{1,3}(?:\.\d)?)(?:\s*[-–]\s*(\d{1,3}(?:\.\d)?))?$/);
-  if (!m) return cell;
-  return m[2] ? `${toInches(m[1]!)}–${toInches(m[2])}` : toInches(m[1]!);
-}
 
 /** Reads stored JSON safely (old or broken data falls back to an empty table). */
 export function readSizeGuideTable(json: unknown): SizeGuideTable {

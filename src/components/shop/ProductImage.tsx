@@ -28,7 +28,8 @@ export function ProductImage({
       className={className}
       sizes={sizes}
       loader={cloud ? cloudinaryLoader : undefined}
-      unoptimized={!cloud}
+      // Our own files (/demo/…) go through Next's optimiser; other hosts aren't allowed to, so they're served as is.
+      unoptimized={!cloud && !src.startsWith('/')}
       preload={priority}
       loading={priority ? 'eager' : undefined}
     />

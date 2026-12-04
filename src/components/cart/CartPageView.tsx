@@ -2,12 +2,17 @@
 
 import { useEffect } from 'react';
 import { cartStore, useCart } from '@/lib/cart/store';
+import type { CartView } from '@/lib/cart/types';
 import { CartBanner, CartError, CartLines, CartSummary, EmptyCart } from './CartParts';
 import styles from './cart.module.css';
 
 /** The full /cart page. */
-export function CartPageView() {
-  const { cart, busy, error, loading } = useCart();
+export function CartPageView({ initial = null }: { initial?: CartView | null }) {
+  const state = useCart();
+  // The server's copy shows until the browser's own fetch (which may merge a guest bag) answers.
+  const cart = state.cart ?? initial;
+  const { busy, error } = state;
+  const loading = state.loading && !cart;
 
   useEffect(() => {
     void cartStore.refresh();

@@ -1,19 +1,7 @@
 // Contact form and newsletter sign-up rules (used by the browser form and the server).
 import { z } from 'zod';
-
-export const CONTACT_TOPICS = [
-  { value: 'order', label: 'An order I placed' },
-  { value: 'returns', label: 'Returns, exchanges or refunds' },
-  { value: 'product', label: 'A product or sizing' },
-  { value: 'stores', label: 'Our stores' },
-  { value: 'business', label: 'Business or press' },
-  { value: 'other', label: 'Something else' },
-] as const;
-export type ContactTopic = (typeof CONTACT_TOPICS)[number]['value'];
-export const topicLabel = (v: string) => CONTACT_TOPICS.find((t) => t.value === v)?.label ?? 'Something else';
-
-/** The honeypot field: hidden from people, filled in by many bots. */
-export const HONEYPOT_FIELD = 'website';
+import { CONTACT_TOPICS, HONEYPOT_FIELD, type ContactTopic } from './constants';
+export { CONTACT_TOPICS, HONEYPOT_FIELD, NEWSLETTER_CONSENT, topicLabel, type ContactTopic } from './constants';
 
 const optional = (max: number, message: string) =>
   z
@@ -36,8 +24,6 @@ export const contactSchema = z.strictObject({
 });
 export type ContactInput = z.input<typeof contactSchema>;
 
-/** What a newsletter sign-up agrees to. Stored with each sign-up, so change it only with care. */
-export const NEWSLETTER_CONSENT = 'Email me about new drops and offers from Modern Closet. I can opt out at any time.';
 
 export const newsletterSchema = z.strictObject({
   email: z.string().trim().toLowerCase().max(254).pipe(z.email({ error: 'Enter a valid email address.' })),

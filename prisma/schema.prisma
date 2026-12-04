@@ -454,11 +454,15 @@ model Order {
   returns          ReturnRequest[]      @relation("OrderReturns")
   exchangeFor      ReturnRequest?       @relation("ExchangeFor", fields: [returnRequestId], references: [id], onDelete: Restrict)
 
-  @@index([userId])
+  // Account order history: a customer's orders, newest first (also serves the userId foreign key).
+  @@index([userId, placedAt])
   @@index([email])
   @@index([status, createdAt])
   @@index([createdAt])
   @@index([paidAt])
+  // Admin › Orders: newest first (default sort, CSV export) and filtered by status, newest first.
+  @@index([placedAt, id])
+  @@index([status, placedAt])
   @@index([status, expiresAt])
   @@index([sourceCartId, status])
   @@index([couponId, status])

@@ -73,3 +73,11 @@
     transition: none;
   }
 }
+
+/* Touch screens: 44 px tap target. */
+@media (pointer: coarse) {
+  .heart {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

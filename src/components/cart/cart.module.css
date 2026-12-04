@@ -300,6 +300,7 @@
 /* ---------- Summary ---------- */
 .summary {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   font-size: 15px;
 }
@@ -357,6 +358,7 @@
 /* ---------- Coupon ---------- */
 .coupon {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 .coupon label {
@@ -418,7 +420,7 @@
   padding: 48px 12px;
   text-align: center;
 }
-.empty h3 {
+.empty h2 {
   margin: 0;
   font-family: var(--serif);
   font-weight: 800;
@@ -455,6 +457,8 @@
   position: sticky;
   top: 96px;
   display: grid;
+  /* Let the summary shrink to the box on narrow phones (grid items default to their widest content). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   padding: 22px;
   border: 1.5px solid var(--ink);
@@ -482,7 +486,8 @@
 
 @media (max-width: 900px) {
   .layout {
-    grid-template-columns: 1fr;
+    /* minmax(0, …): a plain 1fr grows to fit its widest line and the price/Remove got cut off on phones. */
+    grid-template-columns: minmax(0, 1fr);
   }
   .aside {
     position: static;
@@ -500,5 +505,26 @@
   }
   .skelLine {
     animation: none;
+  }
+}
+
+/* Touch screens: 44 px tap target. */
+@media (pointer: coarse) {
+  .cartButton,
+  .stepper button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .remove,
+  .linkButton {
+    min-height: 44px;
+  }
+  .lineName {
+    position: relative;
+  }
+  .lineName::after {
+    content: '';
+    position: absolute;
+    inset: -12px 0;
   }
 }

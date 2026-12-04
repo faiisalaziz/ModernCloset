@@ -1,6 +1,8 @@
 import { AnnouncementBar } from '@/components/AnnouncementBar';
-import { Intro, Nav, Hero, Marquee } from '@/components/Header';
-import { Rack, Collection, Manifesto, Features, Newsletter, Footer } from '@/components/Sections';
+import { Intro, Hero, Marquee } from '@/components/Header';
+import { Nav } from '@/components/Nav';
+import { Footer } from '@/components/Footer';
+import { Rack, Collection, Manifesto, Features, Newsletter } from '@/components/Sections';
 import type { Metadata } from 'next';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { siteUrl } from '@/lib/site';
@@ -18,7 +20,7 @@ export default async function HomePage() {
       <Intro />
       <AnnouncementBar announcement={content.announcement} />
       <Nav />
-      <main>
+      <main id="main">
         <Hero content={content.hero} />
         <Marquee />
         <Rack />

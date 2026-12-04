@@ -321,3 +321,15 @@
     padding: 36px var(--gutter) 56px;
   }
 }
+
+/* Touch screens: 44 px tap targets. */
+@media (pointer: coarse) {
+  .reveal {
+    min-height: 44px;
+  }
+  .link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

@@ -257,13 +257,17 @@ export async function deleteCoupon(actor: Actor, id: string): Promise<{ ok: bool
 
 export type CouponState = 'active' | 'scheduled' | 'expired' | 'paused' | 'used up' | 'archived';
 
+export const COUPON_LIST_LIMIT = 500;
+
 export async function listCoupons(opts: { showArchived: boolean }, now = new Date()) {
   const coupons = await db.coupon.findMany({
     where: opts.showArchived ? {} : { archivedAt: null },
     orderBy: [{ archivedAt: 'asc' }, { createdAt: 'desc' }],
     include: { _count: { select: { redemptions: true, categories: true, products: true } } },
+    // Newest 500 (archived last): enough for any real store; keeps the page bounded.
+    take: COUPON_LIST_LIMIT,
   });
-  const held = await db.order.groupBy({ by: ['couponId'], where: { couponId: { in: coupons.map((c) => c.id) }, status: 'PENDING', expiresAt: { gt: now } }, _count: { _all: true } });
+  const held =await db.order.groupBy({ by: ['couponId'], where: { couponId: { in: coupons.map((c) => c.id) }, status: 'PENDING', expiresAt: { gt: now } }, _count: { _all: true } });
   const heldBy = new Map(held.map((h) => [h.couponId, h._count._all]));
   return coupons.map((c) => {
     const reserved = heldBy.get(c.id) ?? 0;

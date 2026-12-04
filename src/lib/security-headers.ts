@@ -14,9 +14,11 @@
 //   api.cloudinary.com     signed uploads straight from the admin's / customer's browser
 //   accounts.google.com    "Continue with Google" (the sign-in form redirects there)
 
-export type HeaderOptions = { production: boolean };
+/** `https`: the site is served over HTTPS (APP_URL). Only then is upgrade-insecure-requests sent: on a plain-HTTP
+ * local production build it would send the browser to https://localhost and break every asset. */
+export type HeaderOptions = { production: boolean; https?: boolean };
 
-export function contentSecurityPolicy({ production }: HeaderOptions): string {
+export function contentSecurityPolicy({ production, https = production }: HeaderOptions): string {
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
     // Development needs eval for React's debugging and Fast Refresh.
@@ -41,7 +43,7 @@ export function contentSecurityPolicy({ production }: HeaderOptions): string {
     'frame-ancestors': ["'none'"],
   };
   const parts = Object.entries(directives).map(([k, v]) => `${k} ${v.join(' ')}`);
-  if (production) parts.push('upgrade-insecure-requests');
+  if (production && https) parts.push('upgrade-insecure-requests');
   return parts.join('; ');
 }
 
@@ -52,9 +54,9 @@ export function securityHeaders(opts: HeaderOptions): { key: string; value: stri
     { key: 'X-Frame-Options', value: 'DENY' },
     { key: 'X-Content-Type-Options', value: 'nosniff' },
     { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-    // Razorpay opens popups for some payment methods (and needs window.opener back).
-    { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
+    // No Cross-Origin-Opener-Policy: with it Chrome moves the page to a new process mid-load, which breaks
+    // Lighthouse / PageSpeed Insights measurements (NO_NAVSTART). External links already use rel="noopener".
     { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), usb=(), payment=(self "https://api.razorpay.com" "https://checkout.razorpay.com")' },
-    ...(opts.production ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' }] : []),
+    ...(opts.production && opts.https !== false ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' }] : []),
   ];
 }
