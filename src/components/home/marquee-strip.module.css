@@ -92,6 +92,8 @@
 
 .card {
   display: grid;
+  /* minmax(0, …): a long product name is cut with "…" instead of stretching the card. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   width: 260px;
   color: var(--ink);

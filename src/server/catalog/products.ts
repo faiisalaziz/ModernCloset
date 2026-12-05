@@ -74,7 +74,13 @@ async function nextSkuNumber(tx: Tx) {
     create: { key: 'product.sku', value: 1 },
     update: { value: { increment: 1 } },
   });
-  return counter.value;
+  // Products made outside this function (imports, demo data) may already use higher numbers: skip past them.
+  // The upsert above holds the counter row lock, so concurrent creates still get distinct numbers.
+  const { _max } = await tx.product.aggregate({ _max: { skuNumber: true } });
+  const highest = _max.skuNumber ?? 0;
+  if (counter.value > highest) return counter.value;
+  await tx.counter.update({ where: { key: 'product.sku' }, data: { value: highest + 1 } });
+  return highest + 1;
 }
 
 async function publishFacts(tx: Tx, productId: string) {

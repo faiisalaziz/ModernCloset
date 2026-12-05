@@ -140,6 +140,15 @@ describe('create and update', () => {
     expect(await db.auditLog.count({ where: { entityId: p.id, action: 'product.create', actorId: admin.id } })).toBe(1);
   });
 
+  it('skips SKU numbers already used by products made outside the counter (demo data, imports)', async () => {
+    const { _max } = await db.product.aggregate({ _max: { skuNumber: true } });
+    const taken = (_max.skuNumber ?? 0) + 7;
+    await db.product.create({ data: { name: 'Imported', slug: `${slugPrefix}-imported`, categoryId, skuNumber: taken } });
+    const p = await newProduct();
+    expect(p.skuNumber).toBe(taken + 1);
+    expect((await newProduct()).skuNumber).toBe(taken + 2);
+  });
+
   it('rejects a duplicate slug', async () => {
     const p = await newProduct();
     const r = await products.createProduct({ name: 'Other', slug: p.slug, categoryId }, admin);
