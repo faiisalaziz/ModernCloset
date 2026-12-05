@@ -1,6 +1,7 @@
+import { getImageProps } from 'next/image';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
-import { ProductImage } from '@/components/shop/ProductImage';
+import { cloudinaryLoader, isCloudinaryUrl } from '@/lib/catalog/cloudinary-loader';
 import { discountPercent, formatINR } from '@/lib/money';
 import type { StripItem } from '@/server/home/strips';
 import { StripMotion } from './StripMotion';
@@ -68,13 +69,34 @@ export function MarqueeStrip({ items, title = null, href = null, speed = 50, mob
   );
 }
 
+/**
+ * Same image pipeline as ProductImage (Next's optimiser / Cloudinary loader, srcset from `sizes`, lazy, 4:5
+ * width/height so nothing jumps), but rendered on the server as a plain <img>: a strip has dozens of images and
+ * none of them needs JavaScript in the browser.
+ */
+function StripImage({ src, alt }: { src: string; alt: string }) {
+  const cloud = isCloudinaryUrl(src);
+  const { props } = getImageProps({
+    src,
+    alt,
+    width: 800,
+    height: 1000,
+    sizes: '(max-width: 760px) 160px, 260px',
+    loader: cloud ? cloudinaryLoader : undefined,
+    unoptimized: !cloud && !src.startsWith('/'),
+    loading: 'lazy',
+  });
+  // eslint-disable-next-line @next/next/no-img-element -- props come from next/image's getImageProps
+  return <img {...props} alt={alt} className={styles.img} />;
+}
+
 function Card({ item, hidden = false }: { item: StripItem; hidden?: boolean }) {
   const off = discountPercent(item.mrp, item.price);
   return (
     <Link href={`/product/${item.slug}`} className={styles.card} tabIndex={hidden ? -1 : undefined} draggable={false}>
       <span className={styles.media}>
         {item.image ? (
-          <ProductImage src={item.image.url} alt={hidden ? '' : item.image.alt} className={styles.img} sizes="(max-width: 760px) 160px, 260px" />
+          <StripImage src={item.image.url} alt={hidden ? '' : item.image.alt} />
         ) : (
           <span className={styles.noImage} aria-hidden="true">
             MC.

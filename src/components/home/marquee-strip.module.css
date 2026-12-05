@@ -33,6 +33,9 @@
 
 /* Scroll container: hidden scrollbar; swipeable on touch while paused. */
 .viewport {
+  /* Positioned, so absolutely positioned bits inside (screen-reader-only text) are clipped here instead of
+     widening the page when the track isn't animating (reduced motion). */
+  position: relative;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
