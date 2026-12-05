@@ -1,0 +1,21 @@
+# Netlify (free plan) hosting. Netlify detects Next.js and adds its Next.js runtime automatically.
+# See DEPLOY-NETLIFY.md for the step-by-step setup. vercel.json is kept for a possible Vercel deploy.
+
+[build]
+  # Deploy previews and branch deploys only build: they never touch the database schema.
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  # Same Node.js as CI and local development; Netlify's functions run on it too.
+  NODE_VERSION = "24"
+
+# Production deploys (the main branch) first apply new database migrations to Neon, then build.
+# Migrations use DIRECT_URL (Neon's direct connection) and are additive (see DEPLOY.md), so a
+# rollback to an older deploy keeps working.
+[context.production]
+  command = "npx prisma migrate deploy && npm run build"
+
+[functions]
+  # The 4 scheduled jobs (they replace the "crons" in vercel.json).
+  directory = "netlify/functions"
