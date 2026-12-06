@@ -35,11 +35,9 @@
 }
 .title {
   margin: 0;
-  font-family: var(--serif);
-  font-weight: 700;
-  font-size: clamp(30px, 3.6vw, 48px);
-  line-height: 1.05;
-  letter-spacing: -0.01em;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
 }
 .title em {
   font-style: italic;
@@ -351,10 +349,14 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 32px 4px;
+  gap: 0;
   list-style: none;
   margin: 0;
   padding: 0;
+}
+/* On listing pages the grid runs from screen edge to screen edge. */
+.page .grid {
+  margin: 0 calc(-1 * var(--gutter));
 }
 .cardWrap {
   position: relative;
@@ -365,14 +367,14 @@
 }
 .media {
   position: relative;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 2 / 3;
   overflow: hidden;
   background: var(--paper);
 }
 .media img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   background: var(--bone);
   transition: opacity 0.35s var(--ease-out);
 }
@@ -422,6 +424,10 @@
   background: var(--bone);
   color: var(--ink);
 }
+.badge_SALE {
+  background: var(--bone);
+  color: var(--sale);
+}
 .soldOutTag {
   position: absolute;
   inset: auto 8px 8px;
@@ -440,12 +446,12 @@
 }
 .info {
   display: grid;
-  gap: 4px;
-  padding: 10px 4px 0;
+  gap: 2px;
+  padding: 8px 12px 28px;
 }
 .name {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 400;
   line-height: 1.35;
 }
@@ -458,13 +464,13 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 8px;
-  font-size: 14px;
+  font-size: 13px;
 }
 .now {
   font-weight: 600;
 }
 .nowSale {
-  color: var(--accent);
+  color: var(--sale);
 }
 .mrp {
   color: var(--mute);
@@ -472,8 +478,8 @@
   font-size: 13px;
 }
 .off {
-  color: var(--accent);
-  font-size: 13px;
+  color: var(--sale);
+  font-size: 12px;
   font-weight: 600;
 }
 .dots {
@@ -608,10 +614,6 @@
 @media (max-width: 760px) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px 2px;
-  }
-  .page .grid {
-    margin: 0 calc(-1 * var(--gutter) + 2px);
   }
   .sort span {
     display: none;

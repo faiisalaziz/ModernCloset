@@ -6,8 +6,9 @@ import styles from './home.module.css';
 type Photo = { url: string; alt: string };
 
 /**
- * Top of the home page: a large heading and one underlined "Shop now" beside two of our own product photos
- * (photo first, then the text, on phones). The wording comes from Admin › Homepage (hero banner) when one is live.
+ * Top of the home page: one of our own product photos across the full width, with a large heading and one
+ * underlined "Shop now" on top of it (below it on phones). The wording comes from Admin › Homepage (hero banner)
+ * when one is live.
  */
 export function HomeHero({ content, photos }: { content: HomeContent['hero']; photos: Photo[] }) {
   const eyebrow = content ? content.eyebrow : 'New season';
@@ -15,10 +16,15 @@ export function HomeHero({ content, photos }: { content: HomeContent['hero']; ph
   const lede = content ? content.lede : 'Jackets, puffers and layers in small, considered drops.';
   const cta = content ?? { ctaLabel: 'Shop now', ctaUrl: '/shop' };
   const external = !cta.ctaUrl.startsWith('/');
-  const shown = photos.slice(0, 2);
+  const photo = photos[0] ?? null;
 
   return (
-    <section className={styles.hero} aria-labelledby="home-hero-title" data-photos={shown.length}>
+    <section className={styles.hero} aria-labelledby="home-hero-title" data-photos={photo ? 1 : 0}>
+      {photo && (
+        <div className={styles.heroPhoto}>
+          <ProductImage src={photo.url} alt={photo.alt} priority sizes="100vw" />
+        </div>
+      )}
       <div className={styles.heroText}>
         {eyebrow && <p className="eyebrow">{eyebrow}</p>}
         <h1 id="home-hero-title" className={styles.heroTitle}>
@@ -35,15 +41,6 @@ export function HomeHero({ content, photos }: { content: HomeContent['hero']; ph
           </Link>
         )}
       </div>
-      {shown.length > 0 && (
-        <div className={styles.heroPhotos}>
-          {shown.map((p, i) => (
-            <div key={p.url} className={styles.heroPhoto}>
-              <ProductImage src={p.url} alt={i === 0 ? p.alt : ''} priority={i === 0} sizes="(max-width: 760px) 100vw, (max-width: 900px) 50vw, 34vw" />
-            </div>
-          ))}
-        </div>
-      )}
     </section>
   );
 }

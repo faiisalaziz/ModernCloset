@@ -1,7 +1,6 @@
 import { AnnouncementBar } from '@/components/AnnouncementBar';
 import { Nav } from '@/components/Nav';
 import { Footer } from '@/components/Footer';
-import { Newsletter } from '@/components/Newsletter';
 import { EditorialBlocks, type EditorialBlock } from '@/components/home/EditorialBlocks';
 import { HomeHero } from '@/components/home/HomeHero';
 import { MarqueeStrip } from '@/components/home/MarqueeStrip';
@@ -53,7 +52,6 @@ export default async function HomePage() {
         {strips.categories.map((s) => (
           <MarqueeStrip key={s.key} items={s.items} title={s.title} href={s.href} />
         ))}
-        <Newsletter />
       </main>
       <Footer />
       <JsonLd data={siteJsonLd(siteUrl(), settings)} />

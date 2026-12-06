@@ -25,17 +25,23 @@ our own product photos). The design system is documented in `design-reference/RE
 
 ### Design system (see `design-reference/README.md`)
 
-- White background (`--bone`), near-black text (`--ink`), greys (`--mute`, `--line`, `--stone`, `--paper`) and ONE
-  accent of our own, `--accent` (#b8501a): sale prices, "% off", focus only. Never red, never another brand's colours,
-  logos, photos or wording.
-- 1px borders, no shadows, 0–2px corners (`--radius`). Inter everywhere; Bodoni Moda (`--serif`) only for large
-  headings. Buttons: `.btn` (outline), `.btn--solid` (black, main action), `.text-link` (underlined editorial CTA).
+- Layout follows the structure of a large high-street retailer (reference pages listed in `design-reference/README.md`),
+  but every name, logo, photo, word, icon and line of code is our own. Never another brand's logo, name, photos,
+  wording, icons or CSS.
+- White background (`--bone`), near-black text (`--ink`), greys (`--mute`, `--line`, `--stone`, `--paper`). Red
+  (`--sale`, #c0262d) ONLY for sale prices, "% off" and Sale labels; never on the logo, header or buttons.
+  `--accent` is now neutral (ink) and kept only because many modules use the name.
+- 1px borders, no shadows, 0–2px corners (`--radius`). Small type: 14px body, 13px cards and menus. Inter
+  everywhere; Bodoni Moda (`--serif`) only for the home hero heading and wide editorial titles.
+- Photos run edge to edge: listing grid (no gaps, 2:3 frames, `object-fit: contain` because our photos are cut-outs
+  on white), product gallery (first photo large, then two per row), home rows and editorial blocks. Buttons: `.btn` (outline), `.btn--solid` (black, main action), `.text-link` (underlined editorial CTA).
 - Header: `src/components/Nav.tsx` (server; categories with products from `getStoreMenu()`,
   `src/server/shop/menu.ts`) + `src/components/header/` (`HeaderShell` hides on scroll down, `MegaMenu` desktop,
   `MobileMenu` drill-down). Panels inside the header must stay `position: fixed` children: `HeaderShell` shows the
   header without a transform while the page is scroll-locked (a transformed ancestor would break them).
-- Home: `HomeHero`, `ProductRow` (New arrivals), `EditorialBlocks`, category `MarqueeStrip`s, `Newsletter`
-  (`src/components/home/`). Only our own product photos; no stock/Unsplash imagery on the storefront.
+- Home: `HomeHero` (one full-width photo, heading + Shop now on it), `ProductRow` (New arrivals), `EditorialBlocks`,
+  category `MarqueeStrip`s (`src/components/home/`). The `Newsletter` sits at the top of the footer on every page
+  (source `footer`; field id `newsletter-email`). Only our own product photos; no stock/Unsplash imagery on the storefront.
 - `body` uses `overflow-x: clip` (not hidden): hidden would make body a scroll container and break every sticky bar.
 
 ## Security and data rules (non-negotiable)

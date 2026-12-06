@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { INFO_PAGES, type InfoPage } from '@/lib/content/pages';
+import { Newsletter } from './Newsletter';
 import { getSettings } from '@/server/settings';
 import { getStoreMenu } from '@/server/shop/menu';
 
@@ -8,13 +9,14 @@ import { getStoreMenu } from '@/server/shop/menu';
 /** How customers can pay (Razorpay). Plain text labels: no card-network logos. */
 const PAYMENT_METHODS = ['UPI', 'Cards', 'Netbanking', 'Wallets'];
 
-/** Site footer: Shop / Help / Policies / About columns, social links, payment methods, seller details. */
+/** Site footer: newsletter, Shop / Help / Policies / About columns, social links, payment methods, seller details. */
 export async function Footer() {
   const [s, menu] = await Promise.all([getSettings(), getStoreMenu().catch(() => [])]);
   const pages = (g: InfoPage['group']) => INFO_PAGES.filter((p) => p.group === g);
   const ig = s['social.instagram'];
   return (
     <footer className="footer">
+      <Newsletter source="footer" />
       <nav className="footer__cols" aria-label="Footer">
         <div>
           <h2>Shop</h2>

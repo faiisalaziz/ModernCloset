@@ -13,8 +13,8 @@
 }
 .main {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr);
-  gap: clamp(24px, 3.5vw, 56px);
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 440px);
+  gap: clamp(32px, 5vw, 80px);
   align-items: start;
 }
 
@@ -60,7 +60,11 @@
 .track {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
+  gap: 0;
+}
+/* The first photo is shown large, the rest two per row. */
+.track > :first-child {
+  grid-column: 1 / -1;
 }
 .track::-webkit-scrollbar {
   display: none;
@@ -68,7 +72,7 @@
 .slide {
   position: relative;
   flex: 0 0 100%;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 2 / 3;
   scroll-snap-align: start;
   overflow: hidden;
   background: var(--paper);
@@ -79,7 +83,7 @@
 .slide img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   background: var(--bone);
   transition: transform 0.25s ease-out;
 }
@@ -214,11 +218,9 @@
 }
 .name {
   margin: 6px 0 0;
-  font-family: var(--serif);
-  font-weight: 700;
-  font-size: clamp(26px, 2.6vw, 36px);
-  line-height: 1.1;
-  letter-spacing: -0.01em;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
   overflow-wrap: anywhere;
   hyphens: auto;
 }
@@ -234,11 +236,11 @@
   margin: 0;
 }
 .price {
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 600;
 }
 .priceSale {
-  color: var(--accent);
+  color: var(--sale);
 }
 .from {
   font-size: 14px;
@@ -248,12 +250,12 @@
 .mrp {
   color: var(--mute);
   text-decoration: line-through;
-  font-size: 15px;
+  font-size: 14px;
 }
 .off {
-  color: var(--accent);
+  color: var(--sale);
   font-weight: 600;
-  font-size: 15px;
+  font-size: 14px;
 }
 .taxNote {
   margin: 0;
@@ -392,8 +394,8 @@
 }
 .actions :global(.btn) {
   justify-content: center;
-  min-height: 52px;
-  font-size: 15px;
+  min-height: 56px;
+  font-size: 14px;
 }
 .actions :global(.btn)[aria-disabled='true']:not(:disabled),
 .stickyBar :global(.btn)[aria-disabled='true']:not(:disabled) {
@@ -674,6 +676,9 @@
   }
   .gallery {
     margin: 0 calc(var(--gutter) * -1);
+  }
+  .track > :first-child {
+    grid-column: auto;
   }
   .track {
     display: flex;

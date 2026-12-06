@@ -12,9 +12,11 @@
   --stone: #d6d6d3; /* stronger lines, disabled borders */
   --line: #e5e5e3; /* the standard 1px border */
   --mute: #5f5f5c; /* secondary text (6.4:1 on white) */
-  --accent: #b8501a; /* sale prices, "% off", focus: our own ember (5.1:1 on white) */
-  --accent-deep: #93400f;
-  --accent-light: #f7ebe3;
+  --sale: #c0262d; /* our own sale red: sale prices, "% off", Sale labels. Nothing else (5.6:1 on white) */
+  /* Older name used across the modules for highlights; now neutral so red stays reserved for sales. */
+  --accent: #1d1d1b;
+  --accent-deep: #000000;
+  --accent-light: #f4f4f2;
   --on-accent: #ffffff;
   /* Type */
   --serif: var(--font-bodoni), 'Bodoni Moda', Georgia, serif; /* large editorial headings only */
@@ -41,7 +43,7 @@ html {
 body {
   margin: 0;
   font-family: var(--sans);
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.5;
   background: var(--bone);
   color: var(--ink);
@@ -133,7 +135,7 @@ img {
   outline-offset: 2px;
 }
 .btn:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
 /* "Skip to content": first thing Tab reaches; hidden until focused. */
@@ -191,22 +193,25 @@ img {
   padding: clamp(48px, 6vw, 88px) var(--gutter);
 }
 
-/* ---------- Newsletter ---------- */
+/* ---------- Newsletter (top of the footer, every page) ---------- */
 .newsletter {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 32px 48px;
+  gap: 20px 48px;
   align-items: end;
-  border-top: 1px solid var(--line);
+  margin-bottom: 48px;
+  padding-bottom: 40px;
+  border-bottom: 1px solid var(--stone);
 }
 .newsletter h2 {
   margin: 0;
-  font-family: var(--serif);
-  font-weight: 700;
-  font-size: clamp(30px, 4vw, 52px);
-  line-height: 1.05;
-  letter-spacing: -0.01em;
-  max-width: 16ch;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.newsletter__lede {
+  margin: 6px 0 0;
+  color: var(--mute);
 }
 .newsletter__form {
   display: flex;
@@ -222,7 +227,7 @@ img {
   border-right: 0;
   border-radius: var(--radius) 0 0 var(--radius);
   background: var(--bone);
-  font: 400 15px var(--sans);
+  font: 400 14px var(--sans);
   color: var(--ink);
 }
 .newsletter__form input:focus-visible {
@@ -236,7 +241,6 @@ img {
 }
 .newsletter__thanks {
   margin: 0;
-  font-size: 16px;
   font-weight: 600;
 }
 .newsletter__side {
@@ -245,7 +249,7 @@ img {
 }
 .newsletter__note {
   margin: 0;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--mute);
 }
 .newsletter__note a {
