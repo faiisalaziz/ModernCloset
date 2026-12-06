@@ -128,6 +128,8 @@ URL `https://moderncloset.in/api/webhooks/razorpay`, secret = your `RAZORPAY_WEB
    orange cloud on adds a second proxy that can break certificate renewal and adds little. Only revisit
    this if you need Cloudflare-only features later.
 6. Remove the `CNAME` file from the repo later (GitHub Pages leftover; harmless).
+7. `netlify.toml` redirects `moderncloset.netlify.app/*` to `moderncloset.in` (301), so only one address is
+   ever indexed. Deploy previews have their own host and are not affected.
 
 ## 8. Email DNS (Resend): do this before relying on order emails
 

@@ -19,3 +19,13 @@
 [functions]
   # The 4 scheduled jobs (they replace the "crons" in vercel.json).
   directory = "netlify/functions"
+
+# The site lives at moderncloset.in: send anyone on Netlify's own address there, same path and query,
+# so search engines and shoppers only ever see one address. Only this exact host matches, so deploy
+# previews (deploy-preview-N--moderncloset.netlify.app) keep working. www → root is done by Netlify
+# itself (moderncloset.in is the primary domain).
+[[redirects]]
+  from = "https://moderncloset.netlify.app/*"
+  to = "https://moderncloset.in/:splat"
+  status = 301
+  force = true
