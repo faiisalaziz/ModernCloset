@@ -3,7 +3,7 @@
 This is the setup actually used for **moderncloset.in**. `DEPLOY.md` describes the Vercel option and has the
 background (migrations, backups, rollback); everything here is Netlify-specific. Do the steps in order.
 Never paste a secret into chat, git, screenshots or a ticket: type it straight into Netlify / Neon / your
-own `.env.production.local`.
+own `.env.production.remote`.
 
 ## 0. How it fits together
 
@@ -94,7 +94,8 @@ the startup check (`src/lib/env.ts`) prints exactly which variable is missing (n
 The first production build creates all tables (`prisma migrate deploy`). Then add the settings and the first
 admin from your computer:
 
-1. Create `.env.production.local` in the project folder (git-ignored) with three lines:
+1. Create `.env.production.remote` in the project folder (git-ignored; **not** `.env.production.local`, which
+   Next.js loads into every local production build) with three lines:
    `APP_ENV="production"`, `DATABASE_URL="<pooled>"`, `DIRECT_URL="<direct>"`.
 2. `npm run env -- production npm run db:seed` (adds store settings; type `production` when asked)
 3. `npm run env -- production npm run create-admin` (asks for your admin email, name and password)
