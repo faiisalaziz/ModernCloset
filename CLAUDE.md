@@ -1,7 +1,7 @@
 # Modern Closet: e-commerce store
 
-Single-seller online clothing store. The existing landing page (hero with the
-colour-changing puffer jacket) must be kept and carried over as the home page.
+Single-seller online clothing store with a minimal, high-street retail look (white, near-black, thin lines,
+our own product photos). The design system is documented in `design-reference/README.md`.
 
 ## Business
 
@@ -18,22 +18,25 @@ colour-changing puffer jacket) must be kept and carried over as the home page.
 
 - **Next.js (App Router) + TypeScript** (strict mode)
 - **PostgreSQL + Prisma** for data and migrations
-- **Styling: plain CSS with design tokens** (the landing page's `styles.css`) plus CSS Modules
-  for new components. No Tailwind: the landing page's theme relies on CSS custom
-  properties (`@property --accent` is animated and recolours the whole site), and
-  keeping one styling system avoids conflicts.
+- **Styling: plain CSS with design tokens** (`src/styles.css`: colours, type, radius, gutter) plus CSS Modules
+  for components. No Tailwind: every module reads the same custom properties, and one styling system avoids
+  conflicts.
 - Tests: Vitest for unit and integration tests; Playwright for checkout end-to-end tests
 
-### Migrating from the current Vite app
+### Design system (see `design-reference/README.md`)
 
-The landing page is a React 18 + Vite single-page app with no backend. Port it into
-Next.js as-is:
-- `src/components/*.jsx` become TypeScript components under `src/components/`.
-  `Header.jsx` and `Puffer.jsx` (hero, colour cycle) are client components (`'use client'`).
-- `src/styles.css` becomes the global stylesheet imported from `app/layout.tsx`.
-- Fonts (Bodoni Moda, Inter) move to `next/font/google`.
-- Images in `src/assets/` stay bundled locally (no hotlinking).
-- Do not change how the landing page looks or animates while porting.
+- White background (`--bone`), near-black text (`--ink`), greys (`--mute`, `--line`, `--stone`, `--paper`) and ONE
+  accent of our own, `--accent` (#b8501a): sale prices, "% off", focus only. Never red, never another brand's colours,
+  logos, photos or wording.
+- 1px borders, no shadows, 0–2px corners (`--radius`). Inter everywhere; Bodoni Moda (`--serif`) only for large
+  headings. Buttons: `.btn` (outline), `.btn--solid` (black, main action), `.text-link` (underlined editorial CTA).
+- Header: `src/components/Nav.tsx` (server; categories with products from `getStoreMenu()`,
+  `src/server/shop/menu.ts`) + `src/components/header/` (`HeaderShell` hides on scroll down, `MegaMenu` desktop,
+  `MobileMenu` drill-down). Panels inside the header must stay `position: fixed` children: `HeaderShell` shows the
+  header without a transform while the page is scroll-locked (a transformed ancestor would break them).
+- Home: `HomeHero`, `ProductRow` (New arrivals), `EditorialBlocks`, category `MarqueeStrip`s, `Newsletter`
+  (`src/components/home/`). Only our own product photos; no stock/Unsplash imagery on the storefront.
+- `body` uses `overflow-x: clip` (not hidden): hidden would make body a scroll container and break every sticky bar.
 
 ## Security and data rules (non-negotiable)
 
@@ -331,7 +334,8 @@ any transition not listed there.
 - Homepage content (`src/server/content/content.ts`, `content.manage`, ADMIN): `Announcement`, `HeroBanner`,
   `FeaturedCollection` with optional schedules (`isLive`/`liveItems` in `src/lib/content/schedule.ts`). Links must pass
   `isSafeLink` (site path or https; also a DB CHECK). Read through `getHomeContent` (cache tag `content`); with nothing
-  live the original landing content shows. The puffer hero animation is never replaced.
+  live the home page uses our own products and built-in wording. The hero banner supplies the hero text; featured
+  collections with a photo become the editorial blocks (`usePuffer` tiles are skipped: the puffer hero was removed).
 - Coming soon: `Product.showBeforeLaunch` + future `launchAt` → listed with badge/countdown, no buy buttons, no offers
   in JSON-LD. Cart/checkout still refuse it (they use launched-only visibility). Launch notices reuse
   `BackInStockRequest`; `queueBackInStock` waits for `launchAt`.
@@ -423,11 +427,11 @@ any transition not listed there.
 ## Performance and accessibility
 
 - Measure with `npm run perf:audit` against a production build (port 3100); never judge speed in `next dev`.
-- Shop pages must not import from `Sections.tsx` or `Header.tsx` (landing-only client code): use `Nav.tsx`
-  and `Footer.tsx`. Browser components must not import Zod modules: put shared constants in small files
+- Storefront pages use `Nav.tsx` and `Footer.tsx` (server components; only the menus, search and bag are client
+  code). Browser components must not import Zod modules: put shared constants in small files
   (`lib/contact/constants.ts`, `lib/reviews/fit.ts`, `lib/catalog/size-units.ts`).
 - Images: `next/image` (or `ProductImage`) with `sizes`; only the first visible image gets `priority`.
-- Below-the-fold landing blocks use `content-visibility: auto`. No `Cross-Origin-Opener-Policy` header (breaks
+- Below-the-fold home blocks use `content-visibility: auto`. No `Cross-Origin-Opener-Policy` header (breaks
   Lighthouse/PageSpeed). Every animation uses transform/opacity only.
 - Slide-out panels use `useModalPanel` (`src/lib/a11y/`): inert when closed, Tab trapped, Escape, focus return.
 - Touch targets ≥ 44 px under `@media (pointer: coarse)`; errors linked with `aria-describedby`; sold-out options use
@@ -450,4 +454,5 @@ any transition not listed there.
 - **One feature at a time.** Finish, test and get approval before starting the next.
 - **Tests are required** for cart, checkout and payment logic: price recalculation,
   stock checks, order status transitions, payment verification and webhook handling.
-- Don't change the landing page's design unless asked.
+- Don't change the design system (tokens, header, home layout) unless asked; new UI follows
+  `design-reference/README.md`.

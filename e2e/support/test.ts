@@ -75,6 +75,6 @@ export async function cron(page: Page, job: 'send-emails' | 'expire-orders' | 'r
 export async function addToBag(page: Page, slug: string, size: string) {
   await page.goto(`/product/${slug}`);
   await page.getByRole('button', { name: new RegExp(`^Size ${size}\\b`) }).click();
-  await page.getByRole('button', { name: 'Add to cart' }).first().click();
+  await page.getByRole('button', { name: 'Add to bag' }).first().click();
   await expect(page.getByText('Added to your bag.').first()).toBeVisible();
 }

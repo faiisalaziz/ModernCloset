@@ -18,7 +18,10 @@ test.describe('homepage strips and Shop Now @mobile', () => {
     await page.goto('/');
     const tracks = page.locator('[data-strip-track]');
     await expect(tracks.first()).toBeAttached();
-    expect(await tracks.count()).toBeGreaterThanOrEqual(2);
+    // Category strips move; the newest products sit in the New arrivals row above them (real products, no copies).
+    expect(await tracks.count()).toBeGreaterThanOrEqual(1);
+    const newIn = page.getByRole('region', { name: 'New arrivals' });
+    await expect(newIn.locator('a[href^="/product/e2e-"]').first()).toBeAttached();
 
     // The PANTS strip: heading + View all to the category.
     const pants = page.getByRole('region', { name: 'Pants' });
@@ -30,7 +33,7 @@ test.describe('homepage strips and Shop Now @mobile', () => {
 
     // It moves, and stops while the pointer is over it.
     const track = pants.locator('[data-strip-track]');
-    // With motion on, the landing intro holds the page still for a few seconds; scroll once it lets go.
+    // Scroll the strip into view once the page has settled (lazy sections grow when first drawn).
     await expect
       .poll(
         async () => {
@@ -66,12 +69,38 @@ test.describe('homepage strips and Shop Now @mobile', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   });
 
-  test('Shop Now under the hero goes to the shop', async ({ page }) => {
+  test('Shop now in the hero goes to the shop', async ({ page }) => {
     await page.goto('/');
-    const shopNow = page.locator('.hero__shopnow');
-    await expect(shopNow).toBeVisible({ timeout: 15_000 }); // fades in after the intro
+    const hero = page.getByRole('region', { name: /Outerwear for every day/ });
+    await expect(hero.getByRole('img').first()).toBeVisible(); // our own product photo
+    const shopNow = hero.getByRole('link', { name: 'Shop now' });
+    await expect(shopNow).toBeVisible();
     await shopNow.click();
     await page.waitForURL('**/shop');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('shop');
+  });
+
+  test('the header menu lists the categories that have products', async ({ page }) => {
+    await page.goto('/');
+    const phone = (page.viewportSize()?.width ?? 1280) < 900;
+    if (phone) {
+      // Full-screen drill-down menu: opens, links to a real category, Escape closes and returns focus.
+      const button = page.getByRole('banner').getByRole('button', { name: 'Menu' });
+      await button.click();
+      const menu = page.getByRole('dialog', { name: 'Menu' });
+      await expect(menu.getByRole('link', { name: 'Shirts' })).toHaveAttribute('href', '/shop/shirts');
+      await page.keyboard.press('Escape');
+      await expect(menu).toBeHidden();
+      await expect(button).toBeFocused();
+    } else {
+      // Desktop: category links in the header; hovering one opens its panel.
+      const nav = page.getByRole('navigation', { name: 'Main' });
+      const shirts = nav.getByRole('link', { name: 'Shirts', exact: true });
+      await expect(shirts).toHaveAttribute('href', '/shop/shirts');
+      await shirts.hover();
+      await expect(nav.getByRole('link', { name: 'View all shirts' })).toBeVisible();
+      await page.keyboard.press('Escape'); // dismissible without moving the pointer
+      await expect(nav.getByRole('link', { name: 'View all shirts' })).toBeHidden();
+    }
   });
 });

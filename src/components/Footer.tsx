@@ -1,15 +1,16 @@
 import Link from 'next/link';
 import { INFO_PAGES, type InfoPage } from '@/lib/content/pages';
 import { getSettings } from '@/server/settings';
-import { loadShopCategories } from '@/server/shop/visibility';
+import { getStoreMenu } from '@/server/shop/menu';
 
-// Its own file (not in Sections.tsx): shop pages import it, and Sections.tsx also re-exports the landing
-// page's client components, which would otherwise be shipped to every shop page.
+// Its own server component: shop pages import it without pulling in any home-page code.
 
-/** Site footer: link columns (shop, help, company, legal), seller details, then the original big "MC." row. */
+/** How customers can pay (Razorpay). Plain text labels: no card-network logos. */
+const PAYMENT_METHODS = ['UPI', 'Cards', 'Netbanking', 'Wallets'];
+
+/** Site footer: Shop / Help / Policies / About columns, social links, payment methods, seller details. */
 export async function Footer() {
-  const [s, categories] = await Promise.all([getSettings(), loadShopCategories().catch(() => [])]);
-  const top = categories.filter((c) => c.parentId === null).slice(0, 6);
+  const [s, menu] = await Promise.all([getSettings(), getStoreMenu().catch(() => [])]);
   const pages = (g: InfoPage['group']) => INFO_PAGES.filter((p) => p.group === g);
   const ig = s['social.instagram'];
   return (
@@ -21,8 +22,8 @@ export async function Footer() {
             <li>
               <Link href="/shop">All products</Link>
             </li>
-            {top.map((c) => (
-              <li key={c.id}>
+            {menu.slice(0, 6).map((c) => (
+              <li key={c.slug}>
                 <Link href={`/shop/${c.slug}`}>{c.name}</Link>
               </li>
             ))}
@@ -34,6 +35,9 @@ export async function Footer() {
             <li>
               <Link href="/track">Track an order</Link>
             </li>
+            <li>
+              <Link href="/account">My account</Link>
+            </li>
             {pages('help').map((p) => (
               <li key={p.href}>
                 <Link href={p.href}>{p.title}</Link>
@@ -42,24 +46,7 @@ export async function Footer() {
           </ul>
         </div>
         <div>
-          <h2>Company</h2>
-          <ul>
-            {pages('company').map((p) => (
-              <li key={p.href}>
-                <Link href={p.href}>{p.title}</Link>
-              </li>
-            ))}
-            {ig && (
-              <li>
-                <a href={`https://www.instagram.com/${ig}/`} target="_blank" rel="noopener noreferrer">
-                  Instagram · @{ig}
-                </a>
-              </li>
-            )}
-          </ul>
-        </div>
-        <div>
-          <h2>Legal</h2>
+          <h2>Policies</h2>
           <ul>
             {pages('legal').map((p) => (
               <li key={p.href}>
@@ -68,18 +55,50 @@ export async function Footer() {
             ))}
           </ul>
         </div>
+        <div>
+          <h2>About</h2>
+          <ul>
+            {pages('company').map((p) => (
+              <li key={p.href}>
+                <Link href={p.href}>{p.title}</Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       </nav>
-      <p className="footer__big" aria-hidden="true">
-        MC.
-      </p>
+
+      <div className="footer__meta">
+        <Link href="/" className="footer__logo" aria-label="Modern Closet home">
+          MC.
+        </Link>
+        {ig && (
+          <ul className="footer__social" aria-label="Follow us">
+            <li>
+              <a href={`https://www.instagram.com/${ig}/`} target="_blank" rel="noopener noreferrer" aria-label={`Instagram: @${ig} (opens in a new tab)`}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="5" />
+                  <circle cx="12" cy="12" r="4" />
+                  <circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" />
+                </svg>
+              </a>
+            </li>
+          </ul>
+        )}
+        <ul className="footer__pay" aria-label="Payment methods">
+          <li>We accept</li>
+          {PAYMENT_METHODS.map((m) => (
+            <li key={m}>{m}</li>
+          ))}
+        </ul>
+      </div>
+
       <div className="footer__row">
         <span>
-          © 2026 {s['business.name']}
+          © {new Date().getFullYear()} {s['business.name']}
           {s['business.gstin'] ? ` · GSTIN ${s['business.gstin']}` : ''}
         </span>
         {s['business.address'] && <span className="footer__addr">{s['business.address'].replace(/\s*\n\s*/g, ', ')}</span>}
-        <span>Photos: Unsplash</span>
-        <Link href="/#top">Back to top ↑</Link>
+        <a href="#">Back to top ↑</a>
       </div>
     </footer>
   );

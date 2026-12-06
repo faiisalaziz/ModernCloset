@@ -87,7 +87,7 @@ export function ProductCard({
             />
           )}
           <p className={styles.prices} style={{ margin: 0 }}>
-            <span className={styles.now}>{formatINR(product.price)}</span>
+            <span className={`${styles.now} ${off !== null ? styles.nowSale : ""}`}>{formatINR(product.price)}</span>
             {off !== null && (
               <>
                 <span className={styles.mrp}>

@@ -52,7 +52,7 @@ export function Filters({
       </nav>
 
       {facets.sizes.length > 0 && (
-        <fieldset className={styles.group}>
+        <fieldset className={styles.group} id="f-size">
           <legend>Size</legend>
           <div className={styles.sizes}>
             {facets.sizes.map((s) => (
@@ -66,7 +66,7 @@ export function Filters({
       )}
 
       {facets.colors.length > 0 && (
-        <fieldset className={styles.group}>
+        <fieldset className={styles.group} id="f-colour">
           <legend>Colour</legend>
           <div className={styles.sizes}>
             {facets.colors.map((c) => (
@@ -82,7 +82,7 @@ export function Filters({
         </fieldset>
       )}
 
-      <fieldset className={styles.group}>
+      <fieldset className={styles.group} id="f-price">
         <legend>Price (₹)</legend>
         <div className={styles.price}>
           <label>

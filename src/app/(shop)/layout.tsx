@@ -4,13 +4,13 @@ import { Footer } from '@/components/Footer';
 import { AnnouncementBar } from '@/components/AnnouncementBar';
 import { getHomeContent } from '@/server/content/content';
 
-/** Shop pages share the landing page's nav and footer (without the intro animation). */
+/** Shop pages share the site header and footer. */
 export default async function ShopLayout({ children }: { children: ReactNode }) {
   const { announcement } = await getHomeContent();
   return (
     <>
       <AnnouncementBar announcement={announcement} />
-      <Nav instant />
+      <Nav />
       <main id="main">{children}</main>
       <Footer />
     </>

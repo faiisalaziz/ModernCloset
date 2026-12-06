@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Page not found', robots: { index: fa
 export default function NotFound() {
   return (
     <>
-      <Nav instant />
+      <Nav />
       <main id="main">
         <ErrorScreen code="404" title="This page has wandered off">
           The link may be old or mistyped. Everything we sell is in the shop.

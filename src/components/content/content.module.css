@@ -19,12 +19,11 @@
 .title {
   margin: 0 0 14px;
   font-family: var(--serif);
-  font-weight: 800;
+  font-weight: 700;
   font-size: clamp(40px, 6vw, 80px);
   line-height: 0.95;
 }
 .title em {
-  color: var(--accent-deep);
 }
 .lede {
   margin: 0 0 32px;
@@ -47,7 +46,7 @@
 .prose h2 {
   margin: 40px 0 10px;
   font-family: var(--serif);
-  font-weight: 800;
+  font-weight: 700;
   font-size: clamp(24px, 2.6vw, 32px);
   line-height: 1.1;
 }
@@ -84,7 +83,7 @@
 /* Placeholder the owner must fill in before launch. Loud on purpose. */
 .todo {
   padding: 1px 6px;
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: #fff3c4;
   color: #6b4e00;
   font-weight: 600;
@@ -102,7 +101,7 @@
   display: inline-block;
   padding: 8px 14px;
   border: 1.5px solid var(--stone);
-  border-radius: 999px;
+  border-radius: var(--radius);
   font-size: 14px;
 }
 .toc a:hover,
@@ -126,7 +125,7 @@
 .card {
   padding: 22px;
   border: 1.5px solid var(--stone);
-  border-radius: 20px;
+  border-radius: var(--radius);
 }
 .card + .card {
   margin-top: 16px;
@@ -135,7 +134,7 @@
 .card h3 {
   margin: 0 0 8px;
   font-family: var(--serif);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 22px;
 }
 .card p {
@@ -159,7 +158,7 @@
 }
 .faq details {
   border: 1.5px solid var(--stone);
-  border-radius: 16px;
+  border-radius: var(--radius);
   padding: 0 20px;
 }
 .faq details[open] {
@@ -196,7 +195,7 @@
 .faqGroup {
   margin: 36px 0 12px;
   font-family: var(--serif);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 26px;
 }
 
@@ -212,13 +211,13 @@
   align-content: start;
   padding: 22px;
   border: 1.5px solid var(--stone);
-  border-radius: 20px;
+  border-radius: var(--radius);
   background: #fff;
 }
 .store h2 {
   margin: 0 0 4px;
   font-family: var(--serif);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 24px;
 }
 .store address {
@@ -257,13 +256,13 @@
 }
 .thanks {
   padding: 28px;
-  border: 1.5px solid var(--ink);
-  border-radius: 20px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
 }
 .thanks h2 {
   margin: 0 0 8px;
   font-family: var(--serif);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 28px;
 }
 
@@ -276,7 +275,7 @@
 }
 .pillars > div {
   padding: 22px;
-  border-radius: 20px;
+  border-radius: var(--radius);
   background: var(--sand);
 }
 .pillars b {
@@ -303,7 +302,7 @@
 .error .big {
   margin: 0;
   font-family: var(--serif);
-  font-weight: 800;
+  font-weight: 700;
   font-size: clamp(96px, 18vw, 220px);
   line-height: 0.9;
   color: var(--accent);
@@ -312,7 +311,7 @@
 .error h1 {
   margin: 12px 0 10px;
   font-family: var(--serif);
-  font-weight: 800;
+  font-weight: 700;
   font-size: clamp(28px, 4vw, 44px);
 }
 .error p {
