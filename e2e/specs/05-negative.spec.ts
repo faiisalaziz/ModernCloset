@@ -6,7 +6,7 @@ test.describe('things that must be refused', () => {
   test('an unserviceable pincode blocks checkout with a clear message', async ({ page }) => {
     await addToBag(page, 'e2e-crew-tee', 'S');
     await page.goto('/checkout');
-    await page.getByLabel('Email').fill(`nopin-${Date.now()}@example.com`);
+    await page.getByLabel('Email', { exact: true }).fill(`nopin-${Date.now()}@example.com`);
     await page.getByLabel('Mobile number').fill(ADDRESS.phone);
     await page.getByLabel('Full name').fill(ADDRESS.fullName);
     await page.getByLabel('Phone', { exact: true }).fill(ADDRESS.phone);
@@ -76,14 +76,14 @@ test.describe('things that must be refused', () => {
 
   test('a blocked account can’t log in, nor check out as a guest with its email', async ({ page }) => {
     await page.goto('/login');
-    await page.getByLabel('Email').fill(USERS.blocked.email);
+    await page.getByLabel('Email', { exact: true }).fill(USERS.blocked.email);
     await page.getByLabel('Password', { exact: true }).fill(USERS.blocked.password);
     await page.getByRole('button', { name: 'Log in' }).click();
     await expect(page.getByText('This account has been disabled. Please contact support.')).toBeVisible();
 
     await addToBag(page, 'e2e-crew-tee', 'M');
     await page.goto('/checkout');
-    await page.getByLabel('Email').fill(USERS.blocked.email);
+    await page.getByLabel('Email', { exact: true }).fill(USERS.blocked.email);
     await page.getByLabel('Mobile number').fill(ADDRESS.phone);
     await page.getByLabel('Full name').fill(ADDRESS.fullName);
     await page.getByLabel('Phone', { exact: true }).fill(ADDRESS.phone);

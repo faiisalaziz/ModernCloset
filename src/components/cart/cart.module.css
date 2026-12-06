@@ -7,28 +7,26 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 1.5px solid rgb(255 255 255 / 0.6);
-  border-radius: 50%;
+  border: 0;
+  border-radius: var(--radius);
   background: transparent;
   color: inherit;
   cursor: pointer;
 }
-.cartButton:hover,
-.cartButton:focus-visible {
-  background: rgb(255 255 255 / 0.15);
-  outline: none;
+.cartButton:hover {
+  background: var(--paper);
 }
 .badge {
   position: absolute;
-  top: -4px;
-  right: -4px;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
+  top: 4px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
   border-radius: 999px;
-  background: var(--bone);
-  color: var(--ink);
-  font: 700 11px/20px var(--sans);
+  background: var(--ink);
+  color: var(--bone);
+  font: 600 10px/18px var(--sans);
   text-align: center;
 }
 
@@ -56,7 +54,7 @@
   width: min(440px, 100vw);
   background: var(--bone);
   color: var(--ink);
-  box-shadow: -20px 0 60px rgb(0 0 0 / 0.2);
+  border-left: 1px solid var(--line);
   transform: translateX(105%);
   visibility: hidden;
   transition: transform 0.35s var(--ease-out), visibility 0.35s;
@@ -69,14 +67,13 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 18px 20px;
-  border-bottom: 1.5px solid var(--ink);
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
 }
 .drawerHead h2 {
   margin: 0;
-  font-family: var(--serif);
-  font-weight: 800;
-  font-size: 30px;
+  font-size: 16px;
+  font-weight: 700;
 }
 .drawerBody {
   overflow-y: auto;
@@ -111,7 +108,7 @@
   grid-template-columns: 84px minmax(0, 1fr);
   gap: 14px;
   padding: 16px 0;
-  border-bottom: 1px solid var(--stone);
+  border-bottom: 1px solid var(--line);
 }
 .lineBig {
   grid-template-columns: 120px minmax(0, 1fr);
@@ -123,8 +120,8 @@
 }
 .thumb {
   display: block;
-  aspect-ratio: 4 / 5;
-  border-radius: 12px;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius);
   overflow: hidden;
   background: var(--sand);
 }
@@ -138,7 +135,7 @@
   place-items: center;
   height: 100%;
   font-family: var(--serif);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 22px;
   color: var(--stone);
 }
@@ -188,8 +185,8 @@
 .stepper {
   display: inline-flex;
   align-items: center;
-  border: 1.5px solid var(--ink);
-  border-radius: 999px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
 }
 .stepper button {
   width: 38px;
@@ -229,7 +226,7 @@
 .lineMessage {
   margin: 4px 0 0;
   padding: 8px 10px;
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: #fff4d6;
   font-size: 13px;
   line-height: 1.4;
@@ -251,7 +248,7 @@
   margin: 12px 0 4px;
   padding: 14px 16px;
   border: 1.5px solid #e0b84a;
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: #fff4d6;
   font-size: 14px;
 }
@@ -270,7 +267,7 @@
   gap: 10px;
   margin: 10px 0 0;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: #fde8e6;
   color: #8a1c12;
   font-size: 14px;
@@ -285,7 +282,7 @@
 .notice {
   margin: 10px 0 0;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: #e6f4ea;
   color: #146c2e;
   font-size: 14px;
@@ -316,8 +313,8 @@
   color: #146c2e;
 }
 .totalRow {
-  padding-top: 10px;
-  border-top: 1.5px solid var(--ink);
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
   font-size: 18px;
 }
 .totalRow span {
@@ -335,7 +332,7 @@
 }
 .bar {
   height: 6px;
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: var(--stone);
   overflow: hidden;
 }
@@ -375,7 +372,7 @@
   min-height: 44px;
   padding: 0 14px;
   border: 1.5px solid var(--stone);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: #fff;
   font: inherit;
   text-transform: uppercase;
@@ -390,7 +387,7 @@
   align-items: center;
   padding: 10px 14px;
   border: 1.5px dashed var(--ink);
-  border-radius: 12px;
+  border-radius: var(--radius);
   font-size: 14px;
 }
 .couponError {
@@ -423,7 +420,7 @@
 .empty h2 {
   margin: 0;
   font-family: var(--serif);
-  font-weight: 800;
+  font-weight: 700;
   font-size: 30px;
 }
 .empty p {
@@ -439,12 +436,12 @@
 .title {
   margin: 0 0 8px;
   font-family: var(--serif);
-  font-weight: 800;
-  font-size: clamp(40px, 6vw, 84px);
-  line-height: 0.95;
+  font-weight: 700;
+  font-size: clamp(30px, 3.6vw, 48px);
+  line-height: 1.05;
 }
 .title em {
-  color: var(--accent-deep);
+  font-style: italic;
 }
 .layout {
   display: grid;
@@ -455,14 +452,14 @@
 }
 .aside {
   position: sticky;
-  top: 96px;
+  top: calc(var(--header-h) + 24px);
   display: grid;
   /* Let the summary shrink to the box on narrow phones (grid items default to their widest content). */
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
-  padding: 22px;
-  border: 1.5px solid var(--ink);
-  border-radius: 20px;
+  padding: 24px;
+  background: var(--paper);
+  border: 0;
 }
 .pageTools {
   display: flex;
@@ -473,7 +470,7 @@
 .skelLine {
   height: 120px;
   margin: 16px 0;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: linear-gradient(90deg, var(--sand) 0%, #efede6 50%, var(--sand) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.3s linear infinite;

@@ -85,7 +85,7 @@
 
 .bar {
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: var(--sand);
   overflow: hidden;
 }
@@ -98,7 +98,7 @@
 
 .fit {
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--bone);
   font-size: 14px;
 }
@@ -161,7 +161,7 @@
   margin-top: 28px;
   padding: 20px;
   border: 1px solid color-mix(in srgb, var(--stone) 70%, transparent);
-  border-radius: 16px;
+  border-radius: var(--radius);
   background: #fff;
 }
 
@@ -203,7 +203,7 @@
 }
 
 .starPick input:focus-visible + span {
-  outline: 2px solid var(--ink);
+  outline: 1px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -220,7 +220,7 @@
 .input {
   padding: 10px 12px;
   border: 1.5px solid var(--stone);
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: #fff;
   font: inherit;
 }
@@ -237,7 +237,7 @@
   align-items: center;
   padding: 6px 12px;
   border: 1.5px solid var(--stone);
-  border-radius: 999px;
+  border-radius: var(--radius);
   font-size: 14px;
   cursor: pointer;
 }

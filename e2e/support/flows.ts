@@ -5,7 +5,7 @@ import { addToBag, expect } from './test';
 /** Fills the guest checkout form and places the order; ends on the order page. Returns the order number. */
 export async function guestCheckout(page: Page, email: string, pincode = ADDRESS.pincode): Promise<string> {
   await page.goto('/checkout');
-  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Mobile number').fill(ADDRESS.phone);
   await page.getByLabel('Full name').fill(ADDRESS.fullName);
   await page.getByLabel('Phone', { exact: true }).fill(ADDRESS.phone);

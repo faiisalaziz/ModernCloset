@@ -45,24 +45,27 @@ export function ShopListing({
     <div className={styles.page}>
       <Breadcrumbs items={crumbs} siteUrl={siteUrl} />
       <div className={styles.head}>
-        <div>
-          <h1 className={styles.title}>{title}</h1>
+        <h1 className={styles.title}>{title}</h1>
+      </div>
+
+      <div className={styles.bar}>
+        <FilterDrawer
+          count={filterCount}
+          quick={{ size: facets.sizes.length > 0, colour: facets.colors.length > 0 }}
+          active={{ size: query.sizes.length > 0, colour: query.colors.length > 0, price: query.min !== null || query.max !== null }}
+        >
+          <Filters action={basePath} query={query} facets={facets} categories={categories} allLink={allLink} />
+        </FilterDrawer>
+        <div className={styles.barEnd}>
           <p className={styles.count} aria-live="polite">
             {total === 1 ? '1 product' : `${total} products`}
           </p>
+          <SortSelect action={basePath} hidden={sortHidden} sort={query.sort} sorts={sorts} />
         </div>
       </div>
 
-      <div className={styles.layout}>
-        <FilterDrawer count={filterCount}>
-          <Filters action={basePath} query={query} facets={facets} categories={categories} allLink={allLink} />
-        </FilterDrawer>
-
+      <div>
         <div>
-          <div className={styles.toolbar}>
-            <SortSelect action={basePath} hidden={sortHidden} sort={query.sort} sorts={sorts} />
-          </div>
-
           {chips.length > 0 && (
             <ul className={styles.chips} aria-label="Active filters">
               {chips.map((c) => (
@@ -138,8 +141,7 @@ export function ShopSkeleton() {
   return (
     <div className={styles.page} aria-busy="true" aria-label="Loading products">
       <div className={`${styles.skel} ${styles.skelTitle}`} />
-      <div className={styles.layout}>
-        <div className={`${styles.skel} ${styles.skelAside}`} />
+      <div>
         <ul className={styles.grid}>
           {Array.from({ length: 8 }, (_, i) => (
             <li key={i}>

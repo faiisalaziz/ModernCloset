@@ -32,12 +32,15 @@ export function ProductCard({
         className={`${styles.card} ${product.soldOut && !product.comingSoonAt ? styles.soldOut : ""}`}
       >
         <div className={styles.media}>
-          {(product.tags.length > 0 || product.comingSoonAt) && (
+          {(product.tags.length > 0 || product.comingSoonAt || off !== null) && (
             <div className={styles.badges}>
               {product.comingSoonAt && (
                 <span className={`${styles.badge} ${styles.badge_SOON}`}>
                   Coming soon
                 </span>
+              )}
+              {off !== null && !product.comingSoonAt && (
+                <span className={`${styles.badge} ${styles.badge_SALE}`}>Sale</span>
               )}
               {product.tags.map((t) => (
                 <span
@@ -87,7 +90,7 @@ export function ProductCard({
             />
           )}
           <p className={styles.prices} style={{ margin: 0 }}>
-            <span className={styles.now}>{formatINR(product.price)}</span>
+            <span className={`${styles.now} ${off !== null ? styles.nowSale : ""}`}>{formatINR(product.price)}</span>
             {off !== null && (
               <>
                 <span className={styles.mrp}>

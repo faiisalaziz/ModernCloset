@@ -10,14 +10,14 @@ import styles from './product.module.css';
 export type GalleryImage = { url: string; alt: string };
 
 /**
- * Product photos: thumbnails on desktop, swipe (scroll-snap) on phones.
- * Desktop: hover zooms where the mouse is. Phones: tap opens a full-screen viewer; tap again to zoom.
+ * Product photos. Desktop: every photo in a two-column stack (hover zooms where the mouse is). Phones and
+ * tablets: a full-width swipeable row (scroll snap) with dots; tap opens a full-screen viewer, tap again to zoom.
  */
 export function Gallery({ images, name }: { images: GalleryImage[]; name: string }) {
   const track = useRef<HTMLDivElement>(null);
   const viewer = useRef<HTMLDialogElement>(null);
   const [active, setActive] = useState(0);
-  const [zoom, setZoom] = useState(false);
+  const [hovered, setHovered] = useState<number | null>(null);
   const [viewerZoom, setViewerZoom] = useState(false);
 
   // A new colour brings new images: start from the first one.
@@ -97,14 +97,14 @@ export function Gallery({ images, name }: { images: GalleryImage[]; name: string
               key={img.url}
               type="button"
               className={styles.slide}
-              data-zoom={zoom && i === active}
+              data-zoom={hovered === i}
               aria-label={`${img.alt}, photo ${i + 1} of ${images.length}. Open larger view`}
-              onMouseEnter={() => setZoom(true)}
-              onMouseLeave={() => setZoom(false)}
+              onMouseEnter={() => setHovered(i)}
+              onMouseLeave={() => setHovered(null)}
               onMouseMove={onMove}
               onClick={openViewer}
             >
-              <ProductImage src={img.url} alt={img.alt} priority={i === 0} sizes="(max-width: 900px) 100vw, 55vw" />
+              <ProductImage src={img.url} alt={img.alt} priority={i === 0} sizes="(max-width: 900px) 100vw, 30vw" />
             </button>
           ))}
         </div>

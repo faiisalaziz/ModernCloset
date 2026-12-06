@@ -106,7 +106,7 @@ function Card({ item, hidden = false }: { item: StripItem; hidden?: boolean }) {
       <span className={styles.meta}>
         <span className={styles.name}>{item.name}</span>
         <span className={styles.price}>
-          {formatINR(item.price)}
+          <span className={(off ?? 0) > 0 ? styles.sale : undefined}>{formatINR(item.price)}</span>
           {(off ?? 0) > 0 && (
             <s className={styles.mrp}>
               <span className="visually-hidden">MRP </span>

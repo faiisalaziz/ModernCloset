@@ -6,12 +6,15 @@ import { newsletterAction, type NewsletterState } from '@/app/actions/public';
 import { HONEYPOT_FIELD } from '@/lib/contact/constants';
 
 // Sign-ups are stored with the consent wording (NEWSLETTER_CONSENT). Nothing is emailed yet.
-export function Newsletter() {
+export function Newsletter({ source = 'footer' }: { source?: 'home' | 'footer' }) {
   const [state, action, pending] = useActionState<NewsletterState, FormData>(newsletterAction, {});
 
   return (
-    <section className="section newsletter" id="join">
-      <h2>Get first access to every drop.</h2>
+    <section className="newsletter" id="join" aria-labelledby="newsletter-title">
+      <div>
+        <h2 id="newsletter-title">Get first access to every drop</h2>
+        <p className="newsletter__lede">New pieces arrive in small batches. Be the first to know.</p>
+      </div>
       {state.ok ? (
         <p className="newsletter__thanks" role="status">
           You&apos;re on the list.
@@ -19,13 +22,13 @@ export function Newsletter() {
       ) : (
         <div className="newsletter__side">
           <form className="newsletter__form" action={action} key={state.email ?? ''}>
-            <label htmlFor="email" className="visually-hidden">
+            <label htmlFor="newsletter-email" className="visually-hidden">
               Email address
             </label>
-            <input id="email" type="email" name="email" required maxLength={254} placeholder="Your email" defaultValue={state.email} aria-invalid={state.ok === false} aria-describedby="newsletter-note" />
-            <input type="hidden" name="source" value="home" />
+            <input id="newsletter-email" type="email" name="email" required maxLength={254} placeholder="Your email" defaultValue={state.email} aria-invalid={state.ok === false} aria-describedby="newsletter-note" />
+            <input type="hidden" name="source" value={source} />
             <input name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" aria-hidden="true" className="newsletter__trap" defaultValue="" />
-            <button className="btn btn--light" type="submit" disabled={pending}>
+            <button className="btn btn--solid" type="submit" disabled={pending}>
               {pending ? 'Joining…' : 'Join the list'}
             </button>
           </form>

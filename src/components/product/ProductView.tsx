@@ -34,7 +34,7 @@ export type ProductViewProps = {
   pricesIncludeGst: boolean;
   sizeGuide: { name: string; table: SizeGuideTable } | null;
   sizeGuideNote: string | null;
-  /** A "Coming soon" product: no Add to cart until this time (the server refuses it anyway). */
+  /** A "Coming soon" product: no Add to bag until this time (the server refuses it anyway). */
   launchAt?: string | null;
   /** Server-rendered extras placed under the buttons (pincode box, accordions). */
   children?: ReactNode;
@@ -132,7 +132,7 @@ export function ProductView({ productId, name, tags, images, colors, sizes, vari
     }
   };
 
-  const buttonLabel = colorSoldOut ? 'Sold out' : 'Add to cart';
+  const buttonLabel = colorSoldOut ? 'Sold out' : 'Add to bag';
   const disabledLook = colorSoldOut || !variant;
 
   return (
@@ -158,7 +158,7 @@ export function ProductView({ productId, name, tags, images, colors, sizes, vari
           <div className={styles.priceBlock}>
             <p className={styles.prices}>
               {price.from && <span className={styles.from}>From</span>}
-              <span className={styles.price}>{formatINR(price.price)}</span>
+              <span className={`${styles.price} ${off !== null ? styles.priceSale : ''}`}>{formatINR(price.price)}</span>
               {off !== null && (
                 <>
                   <span className={styles.mrp}>
@@ -300,7 +300,7 @@ export function ProductView({ productId, name, tags, images, colors, sizes, vari
           disabled={colorSoldOut}
           onClick={() => void add(false)}
         >
-          {colorSoldOut ? 'Sold out' : adding === 'add' ? 'Adding…' : variant ? 'Add to cart' : 'Choose size'}
+          {colorSoldOut ? 'Sold out' : adding === 'add' ? 'Adding…' : variant ? 'Add to bag' : 'Choose size'}
         </button>
       </div>
     </div>

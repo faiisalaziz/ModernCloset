@@ -32,7 +32,7 @@ export { expect };
 
 export async function login(page: Page, user: { email: string; password: string }) {
   await page.goto('/login');
-  await page.getByLabel('Email').fill(user.email);
+  await page.getByLabel('Email', { exact: true }).fill(user.email);
   await page.getByLabel('Password', { exact: true }).fill(user.password);
   await page.getByRole('button', { name: 'Log in' }).click();
   await page.waitForURL((url) => !url.pathname.startsWith('/login'));
@@ -75,6 +75,6 @@ export async function cron(page: Page, job: 'send-emails' | 'expire-orders' | 'r
 export async function addToBag(page: Page, slug: string, size: string) {
   await page.goto(`/product/${slug}`);
   await page.getByRole('button', { name: new RegExp(`^Size ${size}\\b`) }).click();
-  await page.getByRole('button', { name: 'Add to cart' }).first().click();
+  await page.getByRole('button', { name: 'Add to bag' }).first().click();
   await expect(page.getByText('Added to your bag.').first()).toBeVisible();
 }
