@@ -142,7 +142,7 @@ The startup check is in `src/lib/env.ts`. If a deploy fails to start, open Verce
    - Settings → Git → **Production Branch: `staging`**.
 3. **Add the staging variables** from step 4 (scope: Production).
 4. **Create the staging database tables** from your computer:
-   1. Create a file `.env.staging.local` in the project folder (git ignores it) with:
+   1. Create a file `.env.staging.remote` in the project folder (git ignores it) with:
       ```
       APP_ENV="staging"
       DATABASE_URL="<staging pooled URL>"
@@ -179,7 +179,7 @@ Same as step 5 with the production values:
 2. Add the production variables, at first still with **test** Razorpay keys and **without**
    `PAYMENTS_MODE`. You switch to live keys on launch day (GO-LIVE-CHECKLIST.md).
 3. Create the tables:
-   1. Create `.env.production.local` with `APP_ENV="production"` and the production URLs.
+   1. Create `.env.production.remote` with `APP_ENV="production"` and the production URLs.
    2. Run:
       ```
       npm run env -- production npx prisma migrate deploy
@@ -193,7 +193,7 @@ Same as step 5 with the production values:
    ```
    npm run env -- production npm run create-admin
    ```
-   Then **delete `.env.production.local`** when you're done (or keep it only on your own computer).
+   Then **delete `.env.production.remote`** when you're done (or keep it only on your own computer).
 5. Deploy, then fill in **Admin › Settings** (business name, address, GSTIN, state, contact and grievance
    officer). Checkout refuses to work until the business state is set.
 

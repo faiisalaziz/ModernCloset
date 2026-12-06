@@ -78,7 +78,7 @@ Details are in [DEPLOY.md](DEPLOY.md); problems in [RUNBOOK.md](RUNBOOK.md).
   - [ ] The customer email arrives.
   - [ ] Restore the product's price or hide the test product.
 - [ ] Google Search Console: add the domain, submit `https://<domain>/sitemap.xml`
-- [ ] Keep `.env.production.local` only on your own computer (or delete it); nothing secret in git or chat
+- [ ] Keep `.env.production.remote` only on your own computer (or delete it); nothing secret in git or chat
 
 ## D. First 48 hours: what to watch
 
